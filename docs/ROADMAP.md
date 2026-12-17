@@ -2,7 +2,7 @@
 
 ## Etapa 1 — Base documentada y prototipo local
 
-- [x] Registrar contexto, flujos, formato Excel observado, scripts anteriores y límites.
+- [x] Registrar contexto, flujos, estructura HTML observada, formato Excel, scripts anteriores y límites.
 - [x] Separar el prototipo de extensión en `extension/`.
 - [x] Quitar del código compartido las excepciones que contenían nombres y nombres de PDF reales.
 - [ ] Revisar el lector XLSX y matching con fixtures sintéticos.

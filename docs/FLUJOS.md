@@ -1,36 +1,63 @@
 # Flujos del sistema
 
-Este documento distingue el flujo implementado en la extensión del comportamiento que existe únicamente en scripts anteriores.
+Los pasos siguientes describen **lo observado en capturas HTML**, **lo implementado en la extensión** y **lo disponible solo en scripts anteriores**. La estructura de cada pantalla y sus selectores están en [ESTRUCTURA_HTML.md](ESTRUCTURA_HTML.md).
 
-## A. Revisión local de convenios (prototipo implementado)
+## 1. Llegar al curso en SIC (sitio observado)
 
-1. La persona abre en SIC la pantalla Inicio de Práctica Laboral.
-2. La extensión se activa solo en la ruta configurada del host SIC administrativo.
-3. La persona abre el popup y pulsa **Abrir asistente en SIC**.
-4. El content script busca en el texto de la página uno de los códigos configurados: `0053-1/2`, `0054-1/2` o `0056-1/2`.
-5. En el panel, la persona selecciona la matriz XLSX y la carpeta de convenios. No se elige ningún archivo de forma automática.
-6. El navegador lee la primera hoja y valida los encabezados. Busca filas del curso abierto y compara el nombre de cada alumno con palabras del nombre de cada PDF.
-7. El panel presenta estados: listo, sin archivo, revisar o excluido.
-8. La persona revisa la tabla. El prototipo termina ahí: no sube archivos, no hace POST a SIC, no guarda cambios y no genera reportes.
+1. En la búsqueda de cursos, la persona usa filtros del `#searchForm`; el código de curso se introduce en `#codigo_curso`.
+2. La página valida que exista al menos un filtro y recarga `#tbCursos` mediante jqGrid.
+3. La acción «Práctica Laboral» de una fila llama `InicioPracticaLaboral(idCurso)` y navega a `/EjecucionControl/InicioPracticaLaboral?idCurso=<id>`.
+4. En esa página aparecen `#GrillaAlumnosPracticaLaboral`, `#Agregar` y `#btnAdjuntarFase`.
 
-### Reglas de emparejamiento actuales
+`idCurso` es una clave interna numérica. El código de negocio `CAP-26-01-13-...` es otro dato y debe comprobarse por separado.
 
-- Normaliza mayúsculas y tildes antes de comparar.
-- Omite palabras frecuentes de nombres de archivo, como «convenio», «carta» y «pdf».
-- Tiene algunas equivalencias de escritura no personales.
-- Si no hay coincidencia única, se muestra para revisión.
-- No hay sobrescritura automática para casos especiales con nombres reales en el repositorio.
+## 2. Revisar convenios con la extensión (implementado)
 
-## B. Registro o llenado de prácticas (scripts anteriores; no es flujo de la extensión)
+**Entrada:** página Inicio de Práctica Laboral abierta, matriz XLSX y carpeta de PDF elegidas por la persona.
 
-Los scripts de `carga_automatica_*.py` obtienen filas desde Excel, identifican alumnos en la grilla de SIC, revisan si ya hay registro, completan formularios y envían el guardado a SIC. Luego intentan releer el registro para verificarlo. Son scripts de consola específicos por curso; no deben describirse como una capacidad de la extensión.
+1. El popup comprueba que la pestaña activa está en la ruta de práctica laboral de SIC y envía una orden al content script.
+2. El content script añade un panel con Shadow DOM. Busca un código de curso admitido en el texto de la página: `0053-1/2`, `0054-1/2` o `0056-1/2`.
+3. La persona selecciona la matriz y la carpeta. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
+4. El lector XLSX abre la primera hoja y comprueba `Código curso` en B y `Nombre alumno` en C. Filtra las filas cuyo valor B es el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
+5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno.
+6. La tabla resultante distingue `listo`, `sin archivo`, `revisar` y `excluido`; muestra totales. Una ambigüedad no se resuelve automáticamente.
+7. La persona revisa la propuesta. Aquí termina el flujo implementado: no hay botón de carga, POST, guardado ni reporte.
 
-Otros scripts solo completan campos en un formulario y dejan el botón Guardar a la persona. Ver [SCRIPTS_ANTERIORES.md](SCRIPTS_ANTERIORES.md).
+**Detenciones actuales:** ruta o curso no reconocido, falta de matriz/carpeta, XLSX ilegible, encabezados distintos, ausencia de filas del curso o nombre vacío. La extensión muestra el error en el panel.
 
-## C. Carga de adjuntos (scripts anteriores; no es flujo de la extensión)
+**Pendiente de validar:** el usuario comprobó que la detección de práctica funciona, pero no dispone ahora de un curso para probar el flujo completo de matriz y PDF.
 
-Los scripts `subir_convenios_*.js` y `preparar_adjuntos_sic.py` preparan una propuesta de asociación de PDF y pueden enviar archivos al endpoint de adjuntos de SIC después de una confirmación explícita. La versión de extensión en este repo todavía no implementa esa carga.
+## 3. Agregar o editar una práctica (comportamiento del sitio y scripts anteriores)
 
-## Condición antes de ampliar los flujos
+Este flujo no está implementado en la extensión.
 
-Antes de añadir cualquier guardado o carga a la extensión, documenta el flujo propuesto y verifica curso, alumno, formulario, etapa y respuesta de SIC. Debe quedar una confirmación humana clara, una política de detención ante error o resultado incierto y un reporte que permita evitar reenvíos duplicados.
+1. `#Agregar` abre un diálogo con POST a `AbrirAgregarPracticaLaboralAlumno`; el contenido se inserta después de recibir la respuesta.
+2. `#GrillaAlumnosCurso` carga la nómina por jqGrid desde `CargarJQGridAlumnosCursoInicioPL`. Su paginación inicial es de 10 filas; hay que comprobar el total antes de afirmar que se vio todo el curso.
+3. Una acción de fila llama `SeleccionarAlumno(pkNomina, rutAlumno, nomAlumno)`.
+4. SIC consulta `InfoPracticaLaboral` para saber si existe un registro, y carga el formulario en `#DetallePracticaLaboral` con `SeleccionarAlumnoPracticaLaboral`. La existencia de datos previos cambia la decisión: no deben sobrescribirse por una coincidencia de nombre.
+5. El formulario contiene RUT y nombre de empresa, fechas, dirección, región/comuna, teléfono, tamaño, actividad económica y jornada. Los campos ocultos `pkNomina` e `idCurso` vinculan el envío al alumno y curso.
+6. Cambiar región dispara la carga de comunas. La actividad económica debe corresponder a una opción vigente del `<select>`; los scripts anteriores contienen equivalencias históricas, no un catálogo universal.
+7. En el sitio, Guardar llama `ValidarFormulario()` y hace POST a `GuardarDatosPracticaLaboral`. Algunos scripts anteriores disparan ese POST y luego releen `InfoPracticaLaboral`; otros solo rellenan y dejan Guardar a la persona.
+
+**Condiciones antes de implementarlo en la extensión:** esquema Excel completo acordado; identidad del alumno por RUT/`pkNomina`; opciones actuales del formulario; decisión explícita ante registro previo; validación de cada campo; manejo de carga asíncrona; confirmación y verificación después de cualquier guardado.
+
+## 4. Adjuntar convenios (comportamiento del sitio y scripts anteriores)
+
+Este flujo de carga no está implementado en la extensión.
+
+1. `#btnAdjuntarFase` abre el modal de adjuntos mediante `AbrirAgregarArchivoFase`.
+2. En `#formDatosProyecto` la persona elige `#etapa` y archivo. En la captura, `1` significa Inicio Fase y `2` Término Fase; `#idAcuerdo` debe concordar con el curso.
+3. `#tbBeneficiarios` muestra archivos existentes desde `obtenerArchivoFase`. Hay que revisar el listado antes de enviar para evitar duplicados.
+4. El control de archivo del sitio usa `autoUpload: true`; al elegir un archivo puede iniciar la carga a `AgregarArchivoFase`. Los scripts anteriores ofrecen otra selección local de PDF y requieren una llamada y confirmación explícitas para cargar.
+5. Una respuesta incierta no autoriza un reintento directo: primero se recarga el listado y se comprueba si el archivo ya aparece. SIC adjunta archivos a curso/fase/etapa; los scripts anteriores advierten que no hay asociación individual de cada PDF a un alumno.
+
+**Condiciones antes de implementarlo en la extensión:** etapa y curso verificados, revisión humana de la propuesta, confirmación del lote, comprobación de duplicados, detención ante resultado incierto y reporte local con estado por archivo.
+
+## 5. Estado de validación
+
+| Parte | Evidencia disponible | Estado |
+| --- | --- | --- |
+| Selectores, formularios y endpoints | Capturas HTML locales y scripts anteriores | Documentados como observación histórica |
+| Detección de práctica/curso | Comentario del usuario sobre el prototipo | Funciona en su experiencia |
+| Lectura XLSX, matching de PDF y ciclo completo | No hay curso disponible para prueba actual | Pendiente |
+| Guardado de prácticas y carga de adjuntos desde extensión | Código no implementado | Pendiente de diseño y validación |

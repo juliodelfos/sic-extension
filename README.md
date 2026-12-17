@@ -6,7 +6,7 @@ Extensión local para apoyar tareas administrativas en SIC. El proyecto reúne e
 
 ## Empezar
 
-- Lee [el contexto del proyecto](docs/CONTEXTO.md) y [los flujos](docs/FLUJOS.md) antes de modificar el comportamiento.
+- Lee [el contexto del proyecto](docs/CONTEXTO.md) y [los flujos](docs/FLUJOS.md), junto con [la estructura HTML observada](docs/ESTRUCTURA_HTML.md) antes de modificar el comportamiento.
 - Revisa el [formato de la matriz](docs/FORMATO_MATRIZ.md); la revisión actual solo necesita dos columnas.
 - Consulta el [inventario de scripts anteriores](docs/SCRIPTS_ANTERIORES.md) y el [roadmap](docs/ROADMAP.md) para distinguir código legado de funciones implementadas.
 - Para instalar el prototipo localmente, sigue las instrucciones de [extension/README.md](extension/README.md).
