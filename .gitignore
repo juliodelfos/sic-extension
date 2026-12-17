@@ -1,0 +1,23 @@
+# Datos personales y materiales operativos locales
+Matriz_Practicas_Laborales*.xlsx
+convenios/
+reportes_cargas/
+*.pdf
+Reporte_final_cargas_SIC*.txt
+pendientes_revision_sic*.txt
+
+# Páginas y recursos guardados desde SIC (pueden contener datos de estudiantes)
+InicioPracticaLaboral*.html
+InicioPracticaLaboral*_files/
+BusquedaCurso*.html
+BusquedaCurso*_files/
+Home*.html
+Home*_files/
+*.png
+
+# Entorno y artefactos
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.DS_Store

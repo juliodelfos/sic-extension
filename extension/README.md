@@ -1,0 +1,15 @@
+# Prototipo de extensión
+
+## Instalar localmente
+
+1. Abre `chrome://extensions` o `edge://extensions`.
+2. Activa Modo de desarrollador.
+3. Pulsa Cargar descomprimida y selecciona la carpeta `extension/`.
+4. Abre o recarga en SIC Inicio de Práctica Laboral.
+5. Pulsa el icono de la extensión y luego **Abrir asistente en SIC**.
+
+## Alcance actual
+
+Detecta el código del curso en el texto de la página, permite seleccionar la matriz XLSX y una carpeta de convenios, y muestra propuestas de matching. Procesa archivos localmente. No completa formularios, no carga PDFs, no realiza solicitudes de escritura a SIC ni guarda un reporte.
+
+La matriz debe cumplir [el formato documentado](../docs/FORMATO_MATRIZ.md). Los casos que requieren una regla especial se muestran para revisión manual.

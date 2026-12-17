@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "SIC Asistente",
+  "version": "0.1.0",
+  "description": "Revisión local de convenios para cursos SIC.",
+  "permissions": ["activeTab"],
+  "host_permissions": ["https://sicadministrativo.sence.cl/*"],
+  "action": {
+    "default_title": "SIC Asistente",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://sicadministrativo.sence.cl/EjecucionControl/InicioPracticaLaboral*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

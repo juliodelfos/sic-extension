@@ -1,0 +1,36 @@
+# Roadmap
+
+## Etapa 1 — Base documentada y prototipo local
+
+- [x] Registrar contexto, flujos, formato Excel observado, scripts anteriores y límites.
+- [x] Separar el prototipo de extensión en `extension/`.
+- [x] Quitar del código compartido las excepciones que contenían nombres y nombres de PDF reales.
+- [ ] Revisar el lector XLSX y matching con fixtures sintéticos.
+- [ ] Validar el popup y el panel en Chrome/Edge.
+
+## Etapa 2 — Revisión de adjuntos confiable
+
+- Probar el panel en una sesión SIC cuando haya un curso disponible.
+- Probar matrices válidas, encabezados incorrectos, filas vacías, nombres duplicados, carpetas y PDF ambiguos con datos sintéticos.
+- Definir si las excepciones de matching se reemplazan por mejores reglas o por overrides locales que no se suben al repo.
+- Exportar un reporte local solo si se acuerda el esquema y el manejo de datos personales.
+- Mantener esta etapa sin llamadas que escriban en SIC hasta validar la experiencia de revisión.
+
+## Etapa 3 — Llenado asistido de prácticas
+
+- Comparar las dos matrices utilizadas por los scripts anteriores.
+- Definir el formato canónico y validaciones de RUT, empresa, dirección, comuna, teléfono, tamaño, jornada, fechas y actividad económica.
+- Tomar opciones de formularios desde SIC en tiempo de uso; no depender de snapshots guardados como fuente vigente.
+- Completar formulario y dejar el guardado manual hasta validar precisión y recuperación de errores.
+
+## Etapa 4 — Carga/guardado integrado (decisión posterior)
+
+- Especificar confirmaciones por curso, etapa, cantidad y registros.
+- Manejar CSRF/sesión y respuestas inciertas según el comportamiento vigente de SIC.
+- Verificar después cada operación y evitar duplicados al reintentar.
+- Mantener una bitácora local mínima y redactada.
+- No automatizar clics/POST de escritura hasta que este diseño esté documentado y aprobado.
+
+## Criterio de avance
+
+Cada etapa debe actualizar `docs/FLUJOS.md`, `docs/FORMATO_MATRIZ.md` y este roadmap. Si falta una sesión de SIC para verificar algo, dejarlo marcado como pendiente en vez de asumir el resultado.
