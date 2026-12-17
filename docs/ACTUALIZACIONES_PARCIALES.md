@@ -37,6 +37,6 @@ Cada caso necesita estados independientes:
 
 ## Límites actuales
 
-La extensión publicada en este repo solo revisa nombres de PDF contra filas de la matriz de prácticas. No lee la nómina ni los registros actuales de SIC, no incorpora la lista complementaria y no adjunta archivos. Por ello, **no puede procesar aún los 11 casos del correo como una actualización parcial**.
+La extensión coteja las filas de práctica y los nombres de adjuntos que SIC ya muestra en el DOM, además de los PDF locales. No lee la nómina completa ni el formulario detallado `InfoPracticaLaboral`, no abre el modal automáticamente y no adjunta archivos. Una grilla paginada o un modal cerrado deja la ausencia como «no verificable». El cotejo por nombre de archivo no prueba el contenido del PDF ni su pertenencia individual. **El cotejo aún no se ha validado en una sesión SIC viva de los 11 casos**, y no habilita cargas automáticas.
 
 La respuesta al correo no confirma que todos los respaldos estén disponibles. Antes de practicar con archivos concretos, revisar las carpetas actualizadas y el listado actual de SIC. No se envió ni modificó ningún correo y no se realizó ninguna carga en SIC durante esta investigación.

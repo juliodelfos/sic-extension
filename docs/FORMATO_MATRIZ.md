@@ -11,7 +11,7 @@ El prototipo espera un archivo XLSX con estos datos en la **primera hoja**:
 
 La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas al comprobar los encabezados. El código del curso en las filas debe coincidir exactamente con el código completo que SIC muestra en la página. La detección acepta `CAP-AA-BB-CC-NNNN-N`, por ejemplo `CAP-26-01-13-0055-4`.
 
-Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. La revisión actual no los usa; D no es requisito para este flujo. Las columnas adicionales se ignoran. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
+Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. En el modo `COMPLEMENTO`, D permite confirmar la identidad frente a la grilla de prácticas cuando contiene un RUT real; si tiene un identificador `DEMO` o está vacía, la asociación queda solo por nombre. D no es requisito para la revisión inicial de PDF. Las columnas adicionales se usan según el escenario, como se detalla abajo. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
 
 ## Columnas adicionales del ejemplo de complemento
 
@@ -21,10 +21,12 @@ El paquete local de simulación conserva A–Q y añade:
 | --- | --- | --- |
 | R | `Escenario` | Valor `COMPLEMENTO` activa la vista de actualización parcial |
 | S | `Respaldo esperado` | Tipo de documento o combinación que se espera revisar |
-| T | `Datos SIC simulados` | Estado ficticio para explicar el flujo; no procede de SIC |
-| U | `Adjuntos SIC simulados` | Estado ficticio para explicar el flujo; no procede de SIC |
+| T | `Datos SIC simulados` | Estado ficticio del ejemplo; se ignora al cotejar SIC |
+| U | `Adjuntos SIC simulados` | Estado ficticio del ejemplo; se ignora al cotejar SIC |
 
 El ejemplo tiene 11 filas (7 en 0056-1 y 4 en 0056-2) y 15 PDF ficticios. Los RUT de alumno y empresa en el ejemplo son identificadores `DEMO`, no RUT válidos. Los nombres de estudiantes y tipos de respaldo proceden del correo; los demás valores son inventados. No se versionan estos archivos de prueba.
+
+En el cotejo de práctica visible se comprueba si SIC tiene valores en fechas, RUT y nombre de empresa, dirección, comuna, teléfono, tamaño y actividad. Cuando D tiene un RUT real, se comparan E (RUT empresa), F (nombre empresa), J (comuna), O y P (fechas) con los valores visibles. Las fechas numéricas de Excel se convierten a `dd/mm/aaaa`. Los demás campos requieren una equivalencia de formato o un formulario detallado antes de poder compararlos con seguridad.
 
 ## Alcance de la matriz
 

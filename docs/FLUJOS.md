@@ -53,7 +53,7 @@ Este flujo de carga no está implementado en la extensión.
 
 **Condiciones antes de implementarlo en la extensión:** etapa y curso verificados, revisión humana de la propuesta, confirmación del lote, comprobación de duplicados, detención ante resultado incierto y reporte local con estado por archivo.
 
-## 5. Actualización parcial de un curso existente (escenario documentado; no implementado)
+## 5. Actualización parcial de un curso existente (cotejo visible de solo lectura)
 
 El correo «Documentos convenios prácticas faltantes» aporta un escenario distinto al lote inicial: algunos alumnos y adjuntos ya figuran en SIC, otros respaldos quedaron fuera de la matriz utilizada por el cargador y pueden aparecer después en carpetas compartidas. La extensión debe reconciliar por curso y alumno antes de preparar una acción. No basta volver a ejecutar la carga original ni equiparar «OK» en Excel con presencia de un PDF en SIC. El flujo y sus decisiones se detallan en [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
 
@@ -61,7 +61,9 @@ El correo «Documentos convenios prácticas faltantes» aporta un escenario dist
 
 Para ensayar este escenario sin escribir en SIC se preparó localmente una matriz de 11 casos con las 17 columnas habituales y cuatro columnas adicionales R–U. Hay 15 PDF ficticios: los cuatro casos de WhatsApp tienen también una carta ficticia de jefatura. Esta carpeta de prueba contiene nombres del correo y no se versiona.
 
-La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, comprueba los tipos esperados por nombre de archivo y muestra qué casos están preparados para cotejo y un siguiente paso distinto según el estado de datos simulado: verificar registro existente, completar campos faltantes o revisar solo respaldo. T y U son estados **simulados**: la extensión todavía no consulta los registros ni adjuntos reales de SIC. «Preparado para cotejo» no significa «listo para cargar».
+La extensión reconoce `COMPLEMENTO` en R y agrupa varios PDF por alumno. Al preparar la revisión lee las filas DOM de `#GrillaAlumnosPracticaLaboral` y, si el modal «Adjuntar Archivo» está abierto, los nombres DOM de `#tbBeneficiarios`. Compara RUT y nombre cuando D contiene un RUT real; con los RUT `DEMO` del ejemplo asocia solo por nombre y omite comparar los datos ficticios. Para una matriz real coteja presencia de campos y compara RUT de empresa, nombre de empresa, comuna y fechas. Clasifica diferencias, campos vacíos, ausencia visible y estados no verificables. Los valores T y U del Excel se ignoran para decidir el estado SIC. La asociación de adjuntos se basa en el nombre listado, no en el contenido del PDF ni en una relación individual dentro de SIC.
+
+La ausencia solo se afirma si el paginador muestra todos los registros. Si el modal está cerrado, la grilla aún carga o hay más páginas, aparece «no verificable». La persona debe abrir «Adjuntar Archivo», esperar la lista y volver a pulsar «Preparar revisión». El cotejo no llama endpoints de SIC ni modifica datos. La lectura en una sesión viva de los cursos 0056-1 y 0056-2 sigue pendiente de prueba.
 
 ## 6. Estado de validación
 
@@ -71,5 +73,5 @@ La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, compr
 | Detección de práctica/curso | Comentario del usuario sobre el prototipo | Funciona en su experiencia |
 | Vista de complemento 0056-1 | Prueba del usuario con Excel y PDF ficticios: siete filas y diez PDF visibles | Selección y asociación por nombre observadas; la última fila del resultado compartido quedó truncada |
 | Vista de complemento 0056-2 | Prueba del usuario: cuatro filas y cinco PDF visibles | Asociación de archivos y rama simulada `DATOS_INCOMPLETOS` observadas |
-| Cotejo de datos y adjuntos reales de SIC | La extensión aún usa los estados simulados T/U | No implementado |
+| Cotejo de datos y adjuntos visibles de SIC | Lectura DOM y reglas probadas con casos sintéticos; selectores comprobados en capturas HTML | Implementado localmente; pendiente de prueba en sesión SIC viva |
 | Guardado de prácticas y carga de adjuntos desde extensión | Código no implementado | Pendiente de diseño y validación |

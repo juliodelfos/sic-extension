@@ -82,7 +82,7 @@ El sitio configura `#contenedorArchivo` con un plugin jQuery `fileupload` y `aut
 
 ## DOM propio de la extensión
 
-El content script añade `<div id="sic-asistente-host">` al documento y dentro crea un Shadow DOM. Ese panel contiene sus propios `#matrix`, `#pdfs`, `#review` y `#results`. Sus selectores se buscan dentro del Shadow DOM, separados de los controles de SIC. El popup de la extensión comunica la orden de abrir el panel al content script; el prototipo no llama funciones de la página ni endpoints de SIC.
+El content script añade `<div id="sic-asistente-host">` al documento y dentro crea un Shadow DOM. Ese panel contiene sus propios `#matrix`, `#pdfFiles`, `#pdfFolder`, `#review` y `#results`. Sus selectores se buscan dentro del Shadow DOM, separados de los controles de SIC. El popup de la extensión comunica la orden de abrir el panel al content script. En modo `COMPLEMENTO`, el script lee celdas `td[aria-describedby="GrillaAlumnosPracticaLaboral_<campo>"]` de filas `tr.jqgrow` y el total de `#sence_grilla_alumnos_pract_lab_pager .ui-paging-info`. Para adjuntos lee `td[aria-describedby="tbBeneficiarios_NOMBRE_DOCUMENTO"]` y el paginador `#tbBeneficiarios_pager .ui-paging-info` solo cuando el modal está visible. Una página parcial se marca no verificable. El script no llama funciones de la página ni endpoints de SIC.
 
 ## Límites de esta evidencia
 

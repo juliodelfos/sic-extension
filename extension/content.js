@@ -37,6 +37,81 @@
     return 'pantalla no reconocida';
   };
 
+  const PRACTICE_FIELDS = ['fechaInicio','fechaTermino','rutEmpresa','nomEmpresa','direccion','comuna','telefono','tamanno','actEconom'];
+  const FIELD_LABELS = {fechaInicio:'inicio', fechaTermino:'término', rutEmpresa:'RUT empresa', nomEmpresa:'empresa', direccion:'dirección', comuna:'comuna', telefono:'teléfono', tamanno:'tamaño empresa', actEconom:'actividad'};
+  const cellText = cell => (cell?.getAttribute('title') || cell?.textContent || '').trim();
+  const gridRows = id => Array.from(document.querySelectorAll(`#${id} tr.jqgrow`)).map(row => {
+    const fields = {};
+    for (const cell of row.querySelectorAll('td[aria-describedby]')) {
+      const key = cell.getAttribute('aria-describedby').replace(`${id}_`, '');
+      fields[key] = cellText(cell);
+    }
+    return fields;
+  });
+  const gridComplete = (id, pager) => {
+    const grid = document.getElementById(id);
+    if (!grid || document.querySelector(`#load_${id}`)?.style.display !== 'none') return false;
+    const info = document.querySelector(`#${pager} .ui-paging-info`)?.textContent || '';
+    const total = info.match(/de\s+(\d+)\s*$/i);
+    if (total) return gridRows(id).length === Number(total[1]);
+    return gridRows(id).length === 0 && /sin registros|no existen/i.test(info);
+  };
+  const sicSnapshot = () => {
+    const practices = gridRows('GrillaAlumnosPracticaLaboral');
+    const practicesComplete = gridComplete('GrillaAlumnosPracticaLaboral', 'sence_grilla_alumnos_pract_lab_pager');
+    const attachmentGrid = document.getElementById('tbBeneficiarios');
+    const attachmentVisible = !!attachmentGrid && !!attachmentGrid.closest('.ui-dialog') &&
+      getComputedStyle(attachmentGrid.closest('.ui-dialog')).display !== 'none';
+    const attachments = attachmentVisible ? gridRows('tbBeneficiarios').map(row => row.NOMBRE_DOCUMENTO).filter(Boolean) : [];
+    const attachmentsComplete = attachmentVisible && gridComplete('tbBeneficiarios', 'tbBeneficiarios_pager');
+    return {practices, practicesComplete, attachments, attachmentsComplete};
+  };
+  const sameStudent = (name, row) => normalize(name).trim() === normalize(row.nombrecompleto).trim();
+  const comparable = value => normalize(value).replace(/[^a-z0-9]/g, '');
+  const excelDate = value => {
+    if (!/^\d+(\.\d+)?$/.test(String(value || ''))) return String(value || '').trim();
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.round(Number(value)) * 86400000);
+    return Number.isNaN(date.getTime()) ? '' : `${String(date.getUTCDate()).padStart(2,'0')}/${String(date.getUTCMonth()+1).padStart(2,'0')}/${date.getUTCFullYear()}`;
+  };
+  const documentMatchesStudent = (filename, name) => {
+    const fw = fileTokens(filename), sw = new Set(studentTokens(name));
+    return fw.length >= 2 && fw.every(word => sw.has(word));
+  };
+  function realComparison(student, snapshot) {
+    const rut = String(student.rut || '').trim();
+    const realRut = rut && !/DEMO|FICTICIO/i.test(rut);
+    const cleanRut = value => normalize(value).replace(/[^0-9k]/g,'');
+    const rows = snapshot.practices.filter(row => realRut ? cleanRut(rut) === cleanRut(row.rutAlumno) : sameStudent(student.name, row));
+    if (rows.length > 1) return {data:'varios registros; revisar', details:'Hay más de una fila SIC con esta identidad.'};
+    if (realRut && !rows.length && snapshot.practices.some(row => sameStudent(student.name, row)))
+      return {data:'identidad por revisar', details:'Hay una fila con el mismo nombre, pero otro RUT.'};
+    if (!snapshot.practicesComplete && !rows.length) return {data:'no verificable', details:'La grilla de prácticas no muestra todos los registros.'};
+    if (!rows.length) return {data:'sin práctica visible', details:'No hay una fila de práctica para esta persona en la grilla completa.'};
+    const row = rows[0];
+    if (realRut && !sameStudent(student.name, row))
+      return {data:'identidad por revisar', details:'El RUT coincide, pero el nombre es distinto.'};
+    const missing = PRACTICE_FIELDS.filter(key => !row[key] || /^(-|sin informaci[oó]n|no aplica)$/i.test(row[key]));
+    if (missing.length) return {data:'datos incompletos', details:`Campos vacíos en SIC: ${missing.map(key => FIELD_LABELS[key]).join(', ')}.${realRut ? '' : ' Identidad asociada solo por nombre.'}`};
+    const demo = !realRut;
+    const expected = student.matrixRow || {};
+    const checks = [
+      ['rutEmpresa', expected.E], ['nomEmpresa', expected.F], ['comuna', expected.J],
+      ['fechaInicio', excelDate(expected.O)], ['fechaTermino', excelDate(expected.P)]
+    ];
+    const differences = demo ? [] : checks.filter(([key, value]) => value && !/NO APLICA|DEMO|FICTICIO/i.test(value) && comparable(value) !== comparable(row[key])).map(([key]) => FIELD_LABELS[key]);
+    if (differences.length) return {data:'valores distintos', details:`Difieren matriz y SIC: ${differences.join(', ')}.`};
+    return {data:'datos existentes', details:demo ? 'La fila de SIC tiene valores; identidad solo por nombre y datos ficticios sin comparar.' : 'RUT y nombre coinciden; los campos visibles tienen valores y los campos comparables coinciden.'};
+  }
+  function attachmentComparison(student, snapshot) {
+    if (!snapshot.attachmentsComplete) return {state:'no verificable', details:'Abre «Adjuntar Archivo» y espera que termine de cargar la lista; luego vuelve a preparar la revisión.'};
+    const matched = snapshot.attachments.filter(name => documentMatchesStudent(name, student.name));
+    const expected = requiredTypes(student.expected);
+    const found = new Set(matched.map(documentType));
+    const missing = expected.filter(type => !found.has(type));
+    return {state:missing.length ? 'respaldo no identificado' : 'respaldo identificado',
+      details:missing.length ? `No se identificó en SIC: ${missing.join(', ')}.` : 'El nombre del documento esperado aparece en la lista de SIC.', matched};
+  }
+
   function zipEntries(buffer) {
     const view = new DataView(buffer);
     const bytes = new Uint8Array(buffer);
@@ -138,9 +213,9 @@
         <label for="pdfFolder">Carpeta completa (elige una carpeta)</label><input id="pdfFolder" type="file" webkitdirectory>
         <p id="selectedCount" class="muted">Ningún PDF seleccionado.</p>
         <button id="review">Preparar revisión</button>
-        <div id="status" role="status">La preparación solo analiza nombres y no envía ni guarda archivos.</div>
+        <div id="status" role="status">La preparación lee las grillas visibles de SIC y los archivos elegidos; no envía ni guarda archivos.</div>
         <div id="results"></div>
-        <p class="muted">Los archivos se procesan localmente en este navegador. Revisa todas las coincidencias antes de continuar.</p>
+        <p class="muted">Para cotejar adjuntos, abre «Adjuntar Archivo» en SIC, espera la lista y vuelve a pulsar «Preparar revisión». Los archivos locales se procesan en este navegador.</p>
       </section>`;
     const course = activeCourse();
     const state = practiceState();
@@ -181,7 +256,7 @@
         if (normalize(rows[0]?.B) !== 'codigo curso' || normalize(rows[0]?.C) !== 'nombre alumno') {
           throw new Error('Formato de Excel no reconocido. En la primera hoja, la fila 1 debe tener «Código curso» en B y «Nombre alumno» en C.');
         }
-        const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim(), scenario:row.R || '', expected:row.S || '', dataState:row.T || '', attachmentState:row.U || ''}] : []);
+        const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim(), rut:row.D || '', matrixRow:row, scenario:row.R || '', expected:row.S || '', dataState:row.T || '', attachmentState:row.U || ''}] : []);
         if (!students.length) throw new Error(`No hay alumnos en la primera hoja de la matriz para ${course}.`);
         if (students.some(student => !student.name)) throw new Error('Hay una fila del curso sin nombre de alumno en la columna C. Corrige la matriz antes de seguir.');
         const folder = course.split('-').slice(-2).join('-');
@@ -192,10 +267,8 @@
             throw new Error('El ejemplo de complemento requiere los encabezados R–U documentados.');
           if (students.some(student => normalize(student.scenario) !== 'complemento'))
             throw new Error('El curso mezcla filas de complemento con otro escenario.');
-          const matches = students.map(student => ({student, candidates:available.filter(file => {
-            const fw = fileTokens(file.name), sw = new Set(studentTokens(student.name));
-            return fw.length >= 2 && fw.every(word => sw.has(word));
-          })}));
+          const snapshot = sicSnapshot();
+          const matches = students.map(student => ({student, candidates:available.filter(file => documentMatchesStudent(file.name, student.name))}));
           const usage = new Map();
           for (const match of matches) for (const file of match.candidates) usage.set(file, (usage.get(file) || 0) + 1);
           const results = matches.map(({student, candidates}) => {
@@ -204,18 +277,23 @@
             const missing = expected.filter(type => !found.has(type));
             const shared = candidates.some(file => usage.get(file) > 1);
             const status = !expected.length || shared || missing.length ? 'revisar' : 'preparado para cotejo';
-            const dataState = normalize(student.dataState);
+            const real = realComparison(student, snapshot);
+            const attachments = attachmentComparison(student, snapshot);
+            const practiceExpected = normalize(student.expected).includes('convenio');
             const nextStep = status === 'revisar' ? 'Resolver documentos y asociación con alumno'
-              : dataState === 'datos_incompletos' ? 'Cotejar registro existente; completar solo campos faltantes y verificar adjuntos'
-              : dataState === 'datos_existentes' ? 'Confirmar datos existentes y verificar si falta adjuntar respaldo'
-              : dataState === 'no_aplica' ? 'Verificar respaldo; no crear práctica solo por existir un PDF'
-              : 'Revisar estado de datos antes de decidir una acción';
-            return {student, candidates, missing, shared, status, nextStep};
+              : ['identidad por revisar','varios registros; revisar','valores distintos'].includes(real.data) ? 'Resolver las diferencias entre la matriz y SIC antes de actuar'
+              : practiceExpected && real.data === 'datos incompletos' ? 'Revisar y completar los campos vacíos; verificar el respaldo'
+              : practiceExpected && real.data === 'datos existentes' ? 'Comparar valores con una matriz válida y verificar el respaldo'
+              : practiceExpected && real.data === 'sin práctica visible' ? 'Revisar si corresponde registrar la práctica; verificar el respaldo'
+              : !practiceExpected && ['datos existentes','datos incompletos'].includes(real.data) ? 'Revisar por qué existe una práctica en un caso sin práctica esperada'
+              : real.data === 'no verificable' ? 'Mostrar todos los registros SIC antes de decidir una acción'
+              : 'Verificar respaldo; no crear práctica solo por existir un PDF';
+            return {student, candidates, missing, shared, status, nextStep, real, attachments};
           });
           const ready = results.filter(item => item.status === 'preparado para cotejo').length;
-          status.textContent = `Complemento simulado: ${results.length} casos, ${ready} con respaldos esperados y ${results.length - ready} por revisar. Los estados del Excel no describen SIC real; antes de cualquier carga hay que cotejar allí los datos y adjuntos existentes.`;
-          const body = results.map(item => `<tr><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.expected)}</td><td>${escapeHtml(item.candidates.map(file => file.name).join(' | ') || '—')}</td><td>${escapeHtml(item.student.dataState)} / ${escapeHtml(item.student.attachmentState)}</td><td>${escapeHtml(item.status)}${item.missing.length ? ': falta ' + escapeHtml(item.missing.join(', ')) : ''}${item.shared ? ': PDF compartido' : ''}<br>${escapeHtml(item.nextStep)}</td></tr>`).join('');
-          root.querySelector('#results').innerHTML = `<table><thead><tr><th>Alumno</th><th>Respaldo esperado</th><th>PDF seleccionados</th><th>Estado simulado</th><th>Plan</th></tr></thead><tbody>${body}</tbody></table>`;
+          status.textContent = `${results.length} casos; ${ready} con PDF seleccionados según lo esperado. Datos: ${snapshot.practicesComplete ? 'grilla SIC completa' : 'grilla SIC parcial o aún cargando'}. Adjuntos: ${snapshot.attachmentsComplete ? 'lista SIC completa' : 'abre «Adjuntar Archivo» y espera la lista'}. Los estados simulados T–U se ignoran para el cotejo.`;
+          const body = results.map(item => `<tr><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.expected)}</td><td>${escapeHtml(item.candidates.map(file => file.name).join(' | ') || '—')}</td><td>${escapeHtml(item.real.data)}<br>${escapeHtml(item.real.details)}</td><td>${escapeHtml(item.attachments.state)}<br>${escapeHtml(item.attachments.details)}</td><td>${escapeHtml(item.status)}${item.missing.length ? ': falta ' + escapeHtml(item.missing.join(', ')) : ''}${item.shared ? ': PDF compartido' : ''}<br>${escapeHtml(item.nextStep)}</td></tr>`).join('');
+          root.querySelector('#results').innerHTML = `<table><thead><tr><th>Alumno</th><th>Respaldo esperado</th><th>PDF seleccionados</th><th>Datos SIC visibles</th><th>Adjuntos SIC visibles</th><th>Plan</th></tr></thead><tbody>${body}</tbody></table>`;
           return;
         }
         const matches = students.map(student => ({

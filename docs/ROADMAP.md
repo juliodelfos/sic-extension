@@ -26,7 +26,8 @@
 - [x] Permitir seleccionar varios PDF sueltos o una carpeta completa desde controles distintos.
 - [x] Probar la selección y vista de complemento de 0056-1 en el navegador: el usuario informó siete filas y diez PDF visibles (última fila truncada en el resultado compartido).
 - [x] Probar 0056-2: el usuario informó cuatro filas, cinco PDF y el paso de `DATOS_INCOMPLETOS` esperado.
-- [ ] Cotejar datos y adjuntos reales de SIC antes de proponer una carga. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
+- [x] Implementar cotejo de solo lectura contra las grillas visibles de práctica y adjuntos, sin usar T/U como fuente SIC.
+- [ ] Probar el cotejo en una sesión SIC viva con grillas completas, paginadas y modal abierto/cerrado. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
 - Obtener una lista de casos complementarios sin publicar datos personales en el repo.
 - Resolver la identidad por curso y RUT/clave de nómina; el correo contiene nombres, no RUT.
 - Leer el registro y el listado de adjuntos actuales de SIC antes de proponer cambios.
