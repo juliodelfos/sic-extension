@@ -135,20 +135,25 @@
         if (students.some(student => !student.name)) throw new Error('Hay una fila del curso sin nombre de alumno en la columna C. Corrige la matriz antes de seguir.');
         const folder = course;
         const available = files.filter(file => file.name.toLowerCase().endsWith('.pdf') && (!file.webkitRelativePath || file.webkitRelativePath.split('/').includes(folder)));
-        const used = new Set();
-        const proposals = students.map(student => {
-          let candidates = available.filter(file => {
+        const matches = students.map(student => ({
+          student,
+          candidates: available.filter(file => {
             const fw = fileTokens(file.name), sw = new Set(studentTokens(student.name));
             return fw.length >= 2 && fw.every(word => sw.has(word));
-          });
+          })
+        }));
+        const fileUsage = new Map();
+        for (const match of matches) {
+          for (const file of match.candidates) fileUsage.set(file, (fileUsage.get(file) || 0) + 1);
+        }
+        const proposals = matches.map(({student, candidates}) => {
           if (!candidates.length) return {student, status:'sin archivo', detail:'No se encontró una coincidencia inequívoca.'};
           if (candidates.length > 1) return {student, status:'revisar', detail:candidates.map(file => file.name).join(' | ')};
           const file = candidates[0];
-          if (used.has(file)) return {student, file, status:'revisar', detail:'El PDF coincide con más de un alumno.'};
-          used.add(file);
+          if (fileUsage.get(file) > 1) return {student, file, status:'revisar', detail:'El PDF coincide con más de un alumno.'};
           return {student, file, status:'listo', detail:''};
         });
-        for (const file of available) if (!used.has(file)) proposals.push({file, status:'excluido', detail:'No coincide inequívocamente con la matriz.'});
+        for (const file of available) if (!fileUsage.has(file)) proposals.push({file, status:'excluido', detail:'No coincide con alumnos de la matriz.'});
         for (const file of files) if (file.name.toLowerCase().endsWith('.pdf') && !available.includes(file)) proposals.push({file, status:'excluido', detail:'Está fuera de la carpeta del curso seleccionado.'});
         const counts = Object.fromEntries(['listo','sin archivo','revisar','excluido'].map(key => [key, proposals.filter(item => item.status === key).length]));
         status.textContent = `${students.length} alumnos; ${counts.listo} coincidencias, ${counts['sin archivo']} sin PDF, ${counts.revisar} por revisar y ${counts.excluido} excluidos. No se cargó ningún archivo.`;

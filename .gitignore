@@ -13,7 +13,9 @@ BusquedaCurso*.html
 BusquedaCurso*_files/
 Home*.html
 Home*_files/
-*.png
+Home*.png
+BusquedaCurso*.png
+InicioPracticaLaboral*.png
 
 # Entorno y artefactos
 .env

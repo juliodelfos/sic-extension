@@ -19,8 +19,8 @@ Los pasos siguientes describen **lo observado en capturas HTML**, **lo implement
 2. El content script añade un panel con Shadow DOM. Busca un código de curso admitido en el texto de la página: `0053-1/2`, `0054-1/2` o `0056-1/2`.
 3. La persona selecciona la matriz y la carpeta. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
 4. El lector XLSX abre la primera hoja y comprueba `Código curso` en B y `Nombre alumno` en C. Filtra las filas cuyo valor B es el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
-5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno.
-6. La tabla resultante distingue `listo`, `sin archivo`, `revisar` y `excluido`; muestra totales. Una ambigüedad no se resuelve automáticamente.
+5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno. Si un PDF es candidato para varios alumnos, todos quedan en `revisar`; si un alumno tiene varios PDF candidatos, también queda en `revisar`.
+6. La tabla resultante distingue `listo` (una relación única), `sin archivo` (sin candidato), `revisar` (varios candidatos o PDF compartido) y `excluido` (PDF sin candidato); muestra totales. Una ambigüedad no se resuelve automáticamente.
 7. La persona revisa la propuesta. Aquí termina el flujo implementado: no hay botón de carga, POST, guardado ni reporte.
 
 **Detenciones actuales:** ruta o curso no reconocido, falta de matriz/carpeta, XLSX ilegible, encabezados distintos, ausencia de filas del curso o nombre vacío. La extensión muestra el error en el panel.

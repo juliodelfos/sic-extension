@@ -5,6 +5,7 @@
 - [x] Registrar contexto, flujos, estructura HTML observada, formato Excel, scripts anteriores y límites.
 - [x] Separar el prototipo de extensión en `extension/`.
 - [x] Quitar del código compartido las excepciones que contenían nombres y nombres de PDF reales.
+- [x] Corregir la revisión cuando un PDF es candidato para varios alumnos o hay varios PDF candidatos.
 - [ ] Revisar el lector XLSX y matching con fixtures sintéticos.
 - [ ] Validar el popup y el panel en Chrome/Edge.
 

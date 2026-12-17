@@ -33,7 +33,7 @@ El usuario indicó que la detección de práctica funciona, pero no tiene un cur
 
 ## Límites y preguntas abiertas
 
-- No se ha validado la extensión con una sesión activa de SIC ni con un curso disponible.
+- La detección de práctica fue confirmada por el usuario; no se ha validado el flujo completo de Excel y PDF con un curso disponible.
 - No se ha definido una plantilla canónica para el flujo de registro de prácticas.
 - Las equivalencias de actividad económica y excepciones de nombres dependen de cursos y de datos concretos; no deben generalizarse sin revisión.
 - No se ha definido si las reglas especiales de emparejamiento se configurarán en un archivo local, una interfaz o se eliminarán mediante mejoras al algoritmo.
