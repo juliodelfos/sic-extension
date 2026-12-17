@@ -13,11 +13,11 @@ Los pasos siguientes describen **lo observado en capturas HTML**, **lo implement
 
 ## 2. Revisar convenios con la extensión (implementado)
 
-**Entrada:** página Inicio de Práctica Laboral abierta, matriz XLSX y carpeta de PDF elegidas por la persona.
+**Entrada:** página Inicio de Práctica Laboral abierta, matriz XLSX y varios PDF sueltos o una carpeta elegidos por la persona.
 
 1. El popup comprueba que la pestaña activa está en la ruta de práctica laboral de SIC y envía una orden al content script.
 2. El content script añade un panel con Shadow DOM. Busca un único código completo con formato `CAP-AA-BB-CC-NNNN-N` en el texto de la página. Comprueba si SIC muestra el bloqueo por fase lectiva no visada y si existen los controles de práctica. Si el estado está bloqueado o no se reconoce, explica el motivo y desactiva la selección de archivos.
-3. La persona selecciona la matriz y la carpeta. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
+3. La persona selecciona la matriz y varios PDF sueltos, una carpeta completa o ambas fuentes. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
 4. El lector XLSX abre la primera hoja y comprueba `Código curso` en B y `Nombre alumno` en C. Filtra las filas cuyo valor B es el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
 5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno. Si un PDF es candidato para varios alumnos, todos quedan en `revisar`; si un alumno tiene varios PDF candidatos, también queda en `revisar`.
 6. La tabla resultante distingue `listo` (una relación única), `sin archivo` (sin candidato), `revisar` (varios candidatos o PDF compartido) y `excluido` (PDF sin candidato); muestra totales. Una ambigüedad no se resuelve automáticamente.
