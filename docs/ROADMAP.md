@@ -25,7 +25,7 @@
 - [x] Mostrar un plan de complemento por alumno y agrupar varios PDF sin escribir en SIC.
 - [x] Permitir seleccionar varios PDF sueltos o una carpeta completa desde controles distintos.
 - [x] Probar la selección y vista de complemento de 0056-1 en el navegador: el usuario informó siete filas y diez PDF visibles (última fila truncada en el resultado compartido).
-- [ ] Probar 0056-2: cuatro filas, cinco PDF y el caso de `DATOS_INCOMPLETOS`.
+- [x] Probar 0056-2: el usuario informó cuatro filas, cinco PDF y el paso de `DATOS_INCOMPLETOS` esperado.
 - [ ] Cotejar datos y adjuntos reales de SIC antes de proponer una carga. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
 - Obtener una lista de casos complementarios sin publicar datos personales en el repo.
 - Resolver la identidad por curso y RUT/clave de nómina; el correo contiene nombres, no RUT.
