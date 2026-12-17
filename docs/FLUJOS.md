@@ -7,7 +7,7 @@ Los pasos siguientes describen **lo observado en capturas HTML**, **lo implement
 1. En la búsqueda de cursos, la persona usa filtros del `#searchForm`; el código de curso se introduce en `#codigo_curso`.
 2. La página valida que exista al menos un filtro y recarga `#tbCursos` mediante jqGrid.
 3. La acción «Práctica Laboral» de una fila llama `InicioPracticaLaboral(idCurso)` y navega a `/EjecucionControl/InicioPracticaLaboral?idCurso=<id>`.
-4. En esa página aparecen `#GrillaAlumnosPracticaLaboral`, `#Agregar` y `#btnAdjuntarFase`.
+4. Si la fase lectiva está visada, aparecen `#GrillaAlumnosPracticaLaboral`, `#Agregar` y `#btnAdjuntarFase`. Si SIC muestra el aviso de fase lectiva no visada, esos controles aún no existen y el flujo se detiene.
 
 `idCurso` es una clave interna numérica. El código de negocio `CAP-26-01-13-...` es otro dato y debe comprobarse por separado.
 
@@ -16,14 +16,14 @@ Los pasos siguientes describen **lo observado en capturas HTML**, **lo implement
 **Entrada:** página Inicio de Práctica Laboral abierta, matriz XLSX y carpeta de PDF elegidas por la persona.
 
 1. El popup comprueba que la pestaña activa está en la ruta de práctica laboral de SIC y envía una orden al content script.
-2. El content script añade un panel con Shadow DOM. Busca un código de curso admitido en el texto de la página: `0053-1/2`, `0054-1/2` o `0056-1/2`.
+2. El content script añade un panel con Shadow DOM. Busca un único código completo con formato `CAP-AA-BB-CC-NNNN-N` en el texto de la página. Comprueba si SIC muestra el bloqueo por fase lectiva no visada y si existen los controles de práctica. Si el estado está bloqueado o no se reconoce, explica el motivo y desactiva la selección de archivos.
 3. La persona selecciona la matriz y la carpeta. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
 4. El lector XLSX abre la primera hoja y comprueba `Código curso` en B y `Nombre alumno` en C. Filtra las filas cuyo valor B es el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
 5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno. Si un PDF es candidato para varios alumnos, todos quedan en `revisar`; si un alumno tiene varios PDF candidatos, también queda en `revisar`.
 6. La tabla resultante distingue `listo` (una relación única), `sin archivo` (sin candidato), `revisar` (varios candidatos o PDF compartido) y `excluido` (PDF sin candidato); muestra totales. Una ambigüedad no se resuelve automáticamente.
 7. La persona revisa la propuesta. Aquí termina el flujo implementado: no hay botón de carga, POST, guardado ni reporte.
 
-**Detenciones actuales:** ruta o curso no reconocido, falta de matriz/carpeta, XLSX ilegible, encabezados distintos, ausencia de filas del curso o nombre vacío. La extensión muestra el error en el panel.
+**Detenciones actuales:** ruta o curso no reconocido, fase lectiva no visada, controles de práctica ausentes, falta de matriz/carpeta, XLSX ilegible, encabezados distintos, ausencia de filas del curso o nombre vacío. La extensión muestra el error en el panel.
 
 **Pendiente de validar:** el usuario comprobó que la detección de práctica funciona, pero no dispone ahora de un curso para probar el flujo completo de matriz y PDF.
 

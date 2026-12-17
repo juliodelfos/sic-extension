@@ -1,14 +1,24 @@
 (() => {
   'use strict';
 
-  const COURSE_RE = /CAP-26-01-13-(0053-[12]|0054-[12]|0056-[12])/;
+  const COURSE_RE = /\bCAP-\d{2}-\d{2}-\d{2}-\d{4}-\d+\b/g;
   const STOP = new Set(['con','conv','convenio','convenios','carta','cart','cartas','car','conc','y','a','de','del','la','el','merged','aac','1','2','pdf']);
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-CL');
   const words = value => normalize(value).match(/[a-z0-9]+/g) || [];
   const canonical = word => ({ashley:'ashelyn', ashelyn:'ashelyn', jonathan:'jhonattan', jhonattan:'jhonattan'})[word] || word;
   const studentTokens = name => words(name).map(canonical);
   const fileTokens = name => words(name).filter(word => !STOP.has(word)).map(canonical);
-  const activeCourse = () => (document.body?.innerText || '').match(COURSE_RE)?.[1] || null;
+  const activeCourse = () => {
+    const courses = new Set((document.body?.innerText || '').match(COURSE_RE) || []);
+    return courses.size === 1 ? [...courses][0] : null;
+  };
+  const practiceState = () => {
+    const text = document.body?.innerText || '';
+    if (/Para dar inicio a pr[aá]ctica laboral, debe estar visada la fase lectiva\./i.test(text)) return 'fase no visada';
+    if (document.querySelector('#Agregar') && document.querySelector('#btnAdjuntarFase') &&
+        document.querySelector('#GrillaAlumnosPracticaLaboral')) return 'disponible';
+    return 'pantalla no reconocida';
+  };
 
   function zipEntries(buffer) {
     const view = new DataView(buffer);
@@ -114,14 +124,23 @@
         <p class="muted">Los archivos se procesan localmente en este navegador. Revisa todas las coincidencias antes de continuar.</p>
       </section>`;
     const course = activeCourse();
-    root.querySelector('#course').textContent = course ? `Curso detectado: CAP-26-01-13-${course}` : 'No pude identificar uno de los cursos configurados en esta pantalla.';
+    const state = practiceState();
+    root.querySelector('#course').textContent = course ? `Curso detectado: ${course}` : 'No pude identificar un curso único en esta pantalla.';
+    if (state !== 'disponible') {
+      root.querySelector('#matrix').disabled = true;
+      root.querySelector('#pdfs').disabled = true;
+      root.querySelector('#review').disabled = true;
+      root.querySelector('#status').textContent = state === 'fase no visada'
+        ? 'SIC indica que la fase lectiva debe estar visada antes de iniciar práctica laboral. Este curso aún no ofrece el formulario ni el modal de adjuntos.'
+        : 'No se encontraron los controles de práctica laboral esperados en esta pantalla de SIC.';
+    }
     root.querySelector('#close').onclick = () => host.remove();
     root.querySelector('#review').onclick = async event => {
       const button = event.currentTarget;
       const status = root.querySelector('#status');
       const matrix = root.querySelector('#matrix').files[0];
       const files = Array.from(root.querySelector('#pdfs').files || []);
-      if (!course) { status.textContent = 'Curso no reconocido. Se admiten 0053-1/2, 0054-1/2 y 0056-1/2.'; return; }
+      if (!course || practiceState() !== 'disponible') { status.textContent = 'La práctica laboral no está disponible en esta pantalla.'; return; }
       if (!matrix || !files.length) { status.textContent = 'Selecciona la matriz Excel y la carpeta que contiene los PDF.'; return; }
       button.disabled = true;
       try {
@@ -130,10 +149,10 @@
         if (normalize(rows[0]?.B) !== 'codigo curso' || normalize(rows[0]?.C) !== 'nombre alumno') {
           throw new Error('Formato de Excel no reconocido. En la primera hoja, la fila 1 debe tener «Código curso» en B y «Nombre alumno» en C.');
         }
-        const students = rows.slice(1).flatMap((row, index) => row.B === `CAP-26-01-13-${course}` ? [{row:index + 2, name:(row.C || '').trim()}] : []);
+        const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim()}] : []);
         if (!students.length) throw new Error(`No hay alumnos en la primera hoja de la matriz para ${course}.`);
         if (students.some(student => !student.name)) throw new Error('Hay una fila del curso sin nombre de alumno en la columna C. Corrige la matriz antes de seguir.');
-        const folder = course;
+        const folder = course.split('-').slice(-2).join('-');
         const available = files.filter(file => file.name.toLowerCase().endsWith('.pdf') && (!file.webkitRelativePath || file.webkitRelativePath.split('/').includes(folder)));
         const matches = students.map(student => ({
           student,

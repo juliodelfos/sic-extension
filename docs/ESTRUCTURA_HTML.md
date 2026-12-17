@@ -20,6 +20,12 @@ En la captura inicial existen:
 
 La grilla para elegir alumno y el formulario detallado **no** forman parte de la captura inicial. Aparecen al abrir Agregar / Editar. Cualquier integración debe esperar a que SIC inserte el contenido correspondiente.
 
+## Estado bloqueado: fase lectiva sin visar
+
+La captura local `InicioPracticaLaboralSinFaseLectivaAprobada.html` usa la misma ruta `/EjecucionControl/InicioPracticaLaboral?idCurso=<id>`. Contiene el encabezado `Fases del Curso "CAP-..."` y botones de fases como `#btnFL` y `#btnPL`, pero muestra el mensaje: «Para dar inicio a práctica laboral, debe estar visada la fase lectiva».
+
+En ese estado **no existen** `#GrillaAlumnosPracticaLaboral`, `#Agregar` ni `#btnAdjuntarFase`. Por tanto, la ruta y el código del curso son insuficientes para afirmar que se puede trabajar en la práctica. La extensión comprueba el mensaje de bloqueo y la presencia de los tres controles; si la fase no está visada, muestra el motivo y desactiva la revisión. Si faltan controles sin el mensaje esperado, indica que no reconoce el estado de pantalla.
+
 ## Diálogo Agregar / Editar y selección de alumno
 
 `AgregarPracticaLaboralAlumno()` hace POST a `/EjecucionControl/AbrirAgregarPracticaLaboralAlumno` con `idCurso` y estado de visado. La respuesta HTML se inserta mediante `senceDialog`.

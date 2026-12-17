@@ -10,7 +10,7 @@ El repositorio debe poder ser entendido por otra persona o IA sin depender de la
 
 - El destino es una extensión Manifest V3 para Chrome o Edge, de uso local.
 - El sitio de trabajo es `https://sicadministrativo.sence.cl`.
-- El primer flujo es detectar el curso abierto y revisar localmente nombres de alumnos contra nombres de PDF.
+- El primer flujo es detectar el curso abierto, comprobar si práctica laboral está disponible y revisar localmente nombres de alumnos contra nombres de PDF cuando SIC ofrece esa pantalla.
 - Los archivos de Excel y PDF se seleccionan por la persona y se procesan en el navegador.
 - La revisión debe mostrar coincidencias, faltantes, ambigüedades y archivos excluidos.
 - La revisión no debe cargar ni guardar nada en SIC.
@@ -21,7 +21,7 @@ El repositorio debe poder ser entendido por otra persona o IA sin depender de la
 
 El prototipo en `extension/` contiene un popup y un content script. El content script busca un código de curso en el texto de la página, ofrece seleccionar un XLSX y una carpeta, lee la primera hoja y prepara una tabla de propuestas. Valida los encabezados B y C descritos en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
 
-El usuario indicó que la detección de práctica funciona, pero no tiene un curso disponible para probar el flujo completo en este momento. Esto no equivale a validar selección de archivos, lector XLSX, coincidencias ni comportamiento de carga.
+El usuario indicó que la detección de práctica funciona. La captura `InicioPracticaLaboralSinFaseLectivaAprobada.html` muestra un curso con la fase lectiva aún no visada: en esa página no hay formulario ni adjuntos de práctica. No hay un curso disponible para probar el flujo completo en este momento. Esto no equivale a validar selección de archivos, lector XLSX, coincidencias ni comportamiento de carga.
 
 ## Historial funcional
 

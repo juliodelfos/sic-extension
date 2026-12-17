@@ -9,7 +9,7 @@ El prototipo espera un archivo XLSX con estos datos en la **primera hoja**:
 | B | `Código curso` | Filtrar filas del curso detectado, por ejemplo `CAP-26-01-13-0054-1` |
 | C | `Nombre alumno` | Comparar palabras del nombre contra el nombre del PDF |
 
-La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas al comprobar los encabezados. El código del curso en las filas debe coincidir exactamente con el formato completo `CAP-26-01-13-<código>`.
+La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas al comprobar los encabezados. El código del curso en las filas debe coincidir exactamente con el código completo que SIC muestra en la página. La detección acepta `CAP-AA-BB-CC-NNNN-N`, por ejemplo `CAP-26-01-13-0055-4`.
 
 Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. La revisión actual no los usa; D no es requisito para este flujo. Las columnas adicionales se ignoran. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
 
