@@ -134,7 +134,9 @@
         <p id="course"></p>
         <label for="matrix">Matriz de prácticas (.xlsx)</label><input id="matrix" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         <p class="muted">Primera hoja: fila 1 con «Código curso» en B y «Nombre alumno» en C. La extensión valida estos encabezados.</p>
-        <label for="pdfs">Carpeta de convenios en PDF</label><input id="pdfs" type="file" accept=".pdf,application/pdf" multiple webkitdirectory>
+        <label for="pdfFiles">Archivos PDF (puedes elegir varios)</label><input id="pdfFiles" type="file" accept=".pdf,application/pdf" multiple>
+        <label for="pdfFolder">Carpeta completa (elige una carpeta)</label><input id="pdfFolder" type="file" webkitdirectory>
+        <p id="selectedCount" class="muted">Ningún PDF seleccionado.</p>
         <button id="review">Preparar revisión</button>
         <div id="status" role="status">La preparación solo analiza nombres y no envía ni guarda archivos.</div>
         <div id="results"></div>
@@ -143,9 +145,22 @@
     const course = activeCourse();
     const state = practiceState();
     root.querySelector('#course').textContent = course ? `Curso detectado: ${course}` : 'No pude identificar un curso único en esta pantalla.';
+    const selectedFiles = () => {
+      const loose = Array.from(root.querySelector('#pdfFiles').files || []);
+      const folder = Array.from(root.querySelector('#pdfFolder').files || []);
+      return [...loose, ...folder].filter(file => file.name.toLowerCase().endsWith('.pdf'));
+    };
+    const showSelectedCount = () => {
+      const loose = root.querySelector('#pdfFiles').files?.length || 0;
+      const folder = root.querySelector('#pdfFolder').files?.length || 0;
+      root.querySelector('#selectedCount').textContent = `${selectedFiles().length} PDF seleccionados (${loose} archivos sueltos, ${folder} archivos en carpeta).`;
+    };
+    root.querySelector('#pdfFiles').addEventListener('change', showSelectedCount);
+    root.querySelector('#pdfFolder').addEventListener('change', showSelectedCount);
     if (state !== 'disponible') {
       root.querySelector('#matrix').disabled = true;
-      root.querySelector('#pdfs').disabled = true;
+      root.querySelector('#pdfFiles').disabled = true;
+      root.querySelector('#pdfFolder').disabled = true;
       root.querySelector('#review').disabled = true;
       root.querySelector('#status').textContent = state === 'fase no visada'
         ? 'SIC indica que la fase lectiva debe estar visada antes de iniciar práctica laboral. Este curso aún no ofrece el formulario ni el modal de adjuntos.'
@@ -156,9 +171,9 @@
       const button = event.currentTarget;
       const status = root.querySelector('#status');
       const matrix = root.querySelector('#matrix').files[0];
-      const files = Array.from(root.querySelector('#pdfs').files || []);
+      const files = selectedFiles();
       if (!course || practiceState() !== 'disponible') { status.textContent = 'La práctica laboral no está disponible en esta pantalla.'; return; }
-      if (!matrix || !files.length) { status.textContent = 'Selecciona la matriz Excel y la carpeta que contiene los PDF.'; return; }
+      if (!matrix || !files.length) { status.textContent = 'Selecciona la matriz Excel y varios PDF o una carpeta que los contenga.'; return; }
       button.disabled = true;
       try {
         status.textContent = 'Leyendo la matriz y comparando nombres…';
