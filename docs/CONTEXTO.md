@@ -22,7 +22,7 @@ El repositorio debe poder ser entendido por otra persona o IA sin depender de la
 
 El prototipo en `extension/` contiene un popup y un content script. El content script busca un código de curso en el texto de la página, ofrece seleccionar un XLSX y una carpeta, lee la primera hoja y prepara una tabla de propuestas. Si la matriz incluye las columnas R–U del ejemplo de complemento, agrupa varios documentos por alumno y muestra un plan de cotejo simulado. Valida los encabezados B y C descritos en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
 
-El usuario indicó que la detección de práctica funciona. La captura `InicioPracticaLaboralSinFaseLectivaAprobada.html` muestra un curso con la fase lectiva aún no visada: en esa página no hay formulario ni adjuntos de práctica. No hay un curso disponible para probar el flujo completo en este momento. Esto no equivale a validar selección de archivos, lector XLSX, coincidencias ni comportamiento de carga.
+El usuario indicó que la detección de práctica funciona. La captura `InicioPracticaLaboralSinFaseLectivaAprobada.html` muestra un curso con la fase lectiva aún no visada: en esa página no hay formulario ni adjuntos de práctica. Después se probó la vista de complemento con el curso 0056-1: la persona informó que el selector mostró siete casos y los PDF de prueba correspondientes. Aún no se ha cotejado el estado real de SIC. Esto no equivale a validar selección de archivos, lector XLSX, coincidencias ni comportamiento de carga.
 
 ## Historial funcional
 

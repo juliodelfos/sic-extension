@@ -69,5 +69,7 @@ La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, compr
 | --- | --- | --- |
 | Selectores, formularios y endpoints | Capturas HTML locales y scripts anteriores | Documentados como observación histórica |
 | Detección de práctica/curso | Comentario del usuario sobre el prototipo | Funciona en su experiencia |
-| Lectura XLSX, matching de PDF y ciclo completo | No hay curso disponible para prueba actual | Pendiente |
+| Vista de complemento 0056-1 | Prueba del usuario con Excel y PDF ficticios: siete filas y diez PDF visibles | Selección y asociación por nombre observadas; la última fila del resultado compartido quedó truncada |
+| Vista de complemento 0056-2 | Cuatro filas y cinco PDF preparados para prueba | Pendiente de prueba en navegador |
+| Cotejo de datos y adjuntos reales de SIC | La extensión aún usa los estados simulados T/U | No implementado |
 | Guardado de prácticas y carga de adjuntos desde extensión | Código no implementado | Pendiente de diseño y validación |
