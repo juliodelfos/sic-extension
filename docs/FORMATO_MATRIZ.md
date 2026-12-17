@@ -13,6 +13,19 @@ La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas 
 
 Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. La revisión actual no los usa; D no es requisito para este flujo. Las columnas adicionales se ignoran. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
 
+## Columnas adicionales del ejemplo de complemento
+
+El paquete local de simulación conserva A–Q y añade:
+
+| Columna | Encabezado exacto | Uso en el prototipo |
+| --- | --- | --- |
+| R | `Escenario` | Valor `COMPLEMENTO` activa la vista de actualización parcial |
+| S | `Respaldo esperado` | Tipo de documento o combinación que se espera revisar |
+| T | `Datos SIC simulados` | Estado ficticio para explicar el flujo; no procede de SIC |
+| U | `Adjuntos SIC simulados` | Estado ficticio para explicar el flujo; no procede de SIC |
+
+El ejemplo tiene 11 filas (7 en 0056-1 y 4 en 0056-2) y 15 PDF ficticios. Los RUT de alumno y empresa en el ejemplo son identificadores `DEMO`, no RUT válidos. Los nombres de estudiantes y tipos de respaldo proceden del correo; los demás valores son inventados. No se versionan estos archivos de prueba.
+
 ## Alcance de la matriz
 
 La matriz de prácticas utilizada por los scripts anteriores no incluye todos los casos de respaldos complementarios descritos en el correo del 17 de diciembre. Por ello, una actualización parcial necesita una lista de casos separada o una selección explícita desde la nómina de SIC; nunca debe inferir que una persona fuera de esta matriz no pertenece al curso. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).

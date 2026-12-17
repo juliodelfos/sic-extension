@@ -57,6 +57,12 @@ Este flujo de carga no está implementado en la extensión.
 
 El correo «Documentos convenios prácticas faltantes» aporta un escenario distinto al lote inicial: algunos alumnos y adjuntos ya figuran en SIC, otros respaldos quedaron fuera de la matriz utilizada por el cargador y pueden aparecer después en carpetas compartidas. La extensión debe reconciliar por curso y alumno antes de preparar una acción. No basta volver a ejecutar la carga original ni equiparar «OK» en Excel con presencia de un PDF en SIC. El flujo y sus decisiones se detallan en [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
 
+### Simulación local del complemento
+
+Para ensayar este escenario sin escribir en SIC se preparó localmente una matriz de 11 casos con las 17 columnas habituales y cuatro columnas adicionales R–U. Hay 15 PDF ficticios: los cuatro casos de WhatsApp tienen también una carta ficticia de jefatura. Esta carpeta de prueba contiene nombres del correo y no se versiona.
+
+La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, comprueba los tipos esperados por nombre de archivo y muestra qué casos están preparados para cotejo. T y U son estados **simulados**: la extensión todavía no consulta los registros ni adjuntos reales de SIC. «Preparado para cotejo» no significa «listo para cargar».
+
 ## 6. Estado de validación
 
 | Parte | Evidencia disponible | Estado |

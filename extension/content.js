@@ -2,12 +2,29 @@
   'use strict';
 
   const COURSE_RE = /\bCAP-\d{2}-\d{2}-\d{2}-\d{4}-\d+\b/g;
-  const STOP = new Set(['con','conv','convenio','convenios','carta','cart','cartas','car','conc','y','a','de','del','la','el','merged','aac','1','2','pdf']);
+  const STOP = new Set(['con','conv','convenio','convenios','carta','cart','cartas','car','conc','y','a','de','del','la','el','por','sin','merged','aac','1','2','pdf','whatsapp','renuncia','jefatura','practica','rechazo','rechazando','respuesta','correo','constancia','contacto','firmada']);
   const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-CL');
   const words = value => normalize(value).match(/[a-z0-9]+/g) || [];
   const canonical = word => ({ashley:'ashelyn', ashelyn:'ashelyn', jonathan:'jhonattan', jhonattan:'jhonattan'})[word] || word;
   const studentTokens = name => words(name).map(canonical);
   const fileTokens = name => words(name).filter(word => !STOP.has(word)).map(canonical);
+  const documentType = name => {
+    const value = normalize(name);
+    if (value.includes('whatsapp')) return 'WhatsApp de renuncia';
+    if (value.includes('jefatura')) return 'Carta firmada por jefatura';
+    if (value.includes('convenio') && value.includes('carta')) return 'Convenio y carta de práctica';
+    if (value.includes('rechaz')) return 'Carta de rechazo';
+    if (value.includes('constancia') || value.includes('sin respuesta') || value.includes('correo')) return 'Constancia de contacto';
+    return 'Tipo no identificado';
+  };
+  const requiredTypes = value => {
+    const kind = normalize(value);
+    if (kind.includes('whatsapp')) return ['WhatsApp de renuncia', 'Carta firmada por jefatura'];
+    if (kind.includes('convenio')) return ['Convenio y carta de práctica'];
+    if (kind.includes('rechaz')) return ['Carta de rechazo'];
+    if (kind.includes('sin respuesta')) return ['Constancia de contacto'];
+    return [];
+  };
   const activeCourse = () => {
     const courses = new Set((document.body?.innerText || '').match(COURSE_RE) || []);
     return courses.size === 1 ? [...courses][0] : null;
@@ -149,11 +166,37 @@
         if (normalize(rows[0]?.B) !== 'codigo curso' || normalize(rows[0]?.C) !== 'nombre alumno') {
           throw new Error('Formato de Excel no reconocido. En la primera hoja, la fila 1 debe tener «Código curso» en B y «Nombre alumno» en C.');
         }
-        const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim()}] : []);
+        const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim(), scenario:row.R || '', expected:row.S || '', dataState:row.T || '', attachmentState:row.U || ''}] : []);
         if (!students.length) throw new Error(`No hay alumnos en la primera hoja de la matriz para ${course}.`);
         if (students.some(student => !student.name)) throw new Error('Hay una fila del curso sin nombre de alumno en la columna C. Corrige la matriz antes de seguir.');
         const folder = course.split('-').slice(-2).join('-');
         const available = files.filter(file => file.name.toLowerCase().endsWith('.pdf') && (!file.webkitRelativePath || file.webkitRelativePath.split('/').includes(folder)));
+        const complement = normalize(rows[0]?.R) === 'escenario' && students.some(student => normalize(student.scenario) === 'complemento');
+        if (complement) {
+          if (normalize(rows[0]?.S) !== 'respaldo esperado' || normalize(rows[0]?.T) !== 'datos sic simulados' || normalize(rows[0]?.U) !== 'adjuntos sic simulados')
+            throw new Error('El ejemplo de complemento requiere los encabezados R–U documentados.');
+          if (students.some(student => normalize(student.scenario) !== 'complemento'))
+            throw new Error('El curso mezcla filas de complemento con otro escenario.');
+          const matches = students.map(student => ({student, candidates:available.filter(file => {
+            const fw = fileTokens(file.name), sw = new Set(studentTokens(student.name));
+            return fw.length >= 2 && fw.every(word => sw.has(word));
+          })}));
+          const usage = new Map();
+          for (const match of matches) for (const file of match.candidates) usage.set(file, (usage.get(file) || 0) + 1);
+          const results = matches.map(({student, candidates}) => {
+            const expected = requiredTypes(student.expected);
+            const found = new Set(candidates.map(file => documentType(file.name)));
+            const missing = expected.filter(type => !found.has(type));
+            const shared = candidates.some(file => usage.get(file) > 1);
+            const status = !expected.length || shared || missing.length ? 'revisar' : 'preparado para cotejo';
+            return {student, candidates, missing, shared, status};
+          });
+          const ready = results.filter(item => item.status === 'preparado para cotejo').length;
+          status.textContent = `Complemento simulado: ${results.length} casos, ${ready} con respaldos esperados y ${results.length - ready} por revisar. Los estados del Excel no describen SIC real; antes de cualquier carga hay que cotejar allí los datos y adjuntos existentes.`;
+          const body = results.map(item => `<tr><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.expected)}</td><td>${escapeHtml(item.candidates.map(file => file.name).join(' | ') || '—')}</td><td>${escapeHtml(item.student.dataState)} / ${escapeHtml(item.student.attachmentState)}</td><td>${escapeHtml(item.status)}${item.missing.length ? ': falta ' + escapeHtml(item.missing.join(', ')) : ''}${item.shared ? ': PDF compartido' : ''}</td></tr>`).join('');
+          root.querySelector('#results').innerHTML = `<table><thead><tr><th>Alumno</th><th>Respaldo esperado</th><th>PDF seleccionados</th><th>Estado simulado</th><th>Plan</th></tr></thead><tbody>${body}</tbody></table>`;
+          return;
+        }
         const matches = students.map(student => ({
           student,
           candidates: available.filter(file => {

@@ -20,7 +20,10 @@
 
 ## Etapa 3 — Reconciliación de actualizaciones parciales
 
-- Documentar y probar el escenario de cursos con datos y adjuntos ya cargados. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
+- [x] Documentar el escenario de cursos con datos y adjuntos ya cargados.
+- [x] Crear un paquete local de simulación con 11 casos, 17 columnas base, columnas R–U y 15 PDF ficticios.
+- [x] Mostrar un plan de complemento por alumno y agrupar varios PDF sin escribir en SIC.
+- [ ] Probar el paquete en el navegador y cotejar estados reales de SIC antes de proponer una carga. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
 - Obtener una lista de casos complementarios sin publicar datos personales en el repo.
 - Resolver la identidad por curso y RUT/clave de nómina; el correo contiene nombres, no RUT.
 - Leer el registro y el listado de adjuntos actuales de SIC antes de proponer cambios.

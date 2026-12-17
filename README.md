@@ -2,7 +2,7 @@
 
 Extensión local para apoyar tareas administrativas en SIC. El proyecto reúne el contexto, los flujos existentes y el código de la extensión en desarrollo.
 
-> **Estado:** prototipo. La versión actual detecta un curso y prepara una revisión local de PDF. No completa formularios, no carga adjuntos y no guarda cambios en SIC.
+> **Estado:** prototipo. La versión actual detecta un curso, prepara una revisión local de PDF y muestra un plan de complemento cuando la matriz trae columnas de simulación. No completa formularios, no carga adjuntos y no guarda cambios en SIC.
 
 ## Empezar
 
