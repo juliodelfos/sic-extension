@@ -102,9 +102,11 @@
     if (differences.length) return {data:'valores distintos', details:`Difieren matriz y SIC: ${differences.join(', ')}.`};
     return {data:'datos existentes', details:demo ? 'La fila de SIC tiene valores; identidad solo por nombre y datos ficticios sin comparar.' : 'RUT y nombre coinciden; los campos visibles tienen valores y los campos comparables coinciden.'};
   }
-  function attachmentComparison(student, snapshot) {
+  function attachmentComparison(student, snapshot, students) {
     if (!snapshot.attachmentsComplete) return {state:'no verificable', details:'Abre «Adjuntar Archivo» y espera que termine de cargar la lista; luego vuelve a preparar la revisión.'};
     const matched = snapshot.attachments.filter(name => documentMatchesStudent(name, student.name));
+    if (matched.some(filename => students.filter(other => documentMatchesStudent(filename, other.name)).length > 1))
+      return {state:'asociación ambigua', details:'Un nombre de archivo de SIC coincide con más de un alumno.'};
     const expected = requiredTypes(student.expected);
     const found = new Set(matched.map(documentType));
     const missing = expected.filter(type => !found.has(type));
@@ -278,7 +280,7 @@
             const shared = candidates.some(file => usage.get(file) > 1);
             const status = !expected.length || shared || missing.length ? 'revisar' : 'preparado para cotejo';
             const real = realComparison(student, snapshot);
-            const attachments = attachmentComparison(student, snapshot);
+            const attachments = attachmentComparison(student, snapshot, students);
             const practiceExpected = normalize(student.expected).includes('convenio');
             const nextStep = status === 'revisar' ? 'Resolver documentos y asociación con alumno'
               : ['identidad por revisar','varios registros; revisar','valores distintos'].includes(real.data) ? 'Resolver las diferencias entre la matriz y SIC antes de actuar'
