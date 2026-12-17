@@ -189,11 +189,17 @@
             const missing = expected.filter(type => !found.has(type));
             const shared = candidates.some(file => usage.get(file) > 1);
             const status = !expected.length || shared || missing.length ? 'revisar' : 'preparado para cotejo';
-            return {student, candidates, missing, shared, status};
+            const dataState = normalize(student.dataState);
+            const nextStep = status === 'revisar' ? 'Resolver documentos y asociación con alumno'
+              : dataState === 'datos_incompletos' ? 'Cotejar registro existente; completar solo campos faltantes y verificar adjuntos'
+              : dataState === 'datos_existentes' ? 'Confirmar datos existentes y verificar si falta adjuntar respaldo'
+              : dataState === 'no_aplica' ? 'Verificar respaldo; no crear práctica solo por existir un PDF'
+              : 'Revisar estado de datos antes de decidir una acción';
+            return {student, candidates, missing, shared, status, nextStep};
           });
           const ready = results.filter(item => item.status === 'preparado para cotejo').length;
           status.textContent = `Complemento simulado: ${results.length} casos, ${ready} con respaldos esperados y ${results.length - ready} por revisar. Los estados del Excel no describen SIC real; antes de cualquier carga hay que cotejar allí los datos y adjuntos existentes.`;
-          const body = results.map(item => `<tr><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.expected)}</td><td>${escapeHtml(item.candidates.map(file => file.name).join(' | ') || '—')}</td><td>${escapeHtml(item.student.dataState)} / ${escapeHtml(item.student.attachmentState)}</td><td>${escapeHtml(item.status)}${item.missing.length ? ': falta ' + escapeHtml(item.missing.join(', ')) : ''}${item.shared ? ': PDF compartido' : ''}</td></tr>`).join('');
+          const body = results.map(item => `<tr><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.expected)}</td><td>${escapeHtml(item.candidates.map(file => file.name).join(' | ') || '—')}</td><td>${escapeHtml(item.student.dataState)} / ${escapeHtml(item.student.attachmentState)}</td><td>${escapeHtml(item.status)}${item.missing.length ? ': falta ' + escapeHtml(item.missing.join(', ')) : ''}${item.shared ? ': PDF compartido' : ''}<br>${escapeHtml(item.nextStep)}</td></tr>`).join('');
           root.querySelector('#results').innerHTML = `<table><thead><tr><th>Alumno</th><th>Respaldo esperado</th><th>PDF seleccionados</th><th>Estado simulado</th><th>Plan</th></tr></thead><tbody>${body}</tbody></table>`;
           return;
         }

@@ -61,7 +61,7 @@ El correo «Documentos convenios prácticas faltantes» aporta un escenario dist
 
 Para ensayar este escenario sin escribir en SIC se preparó localmente una matriz de 11 casos con las 17 columnas habituales y cuatro columnas adicionales R–U. Hay 15 PDF ficticios: los cuatro casos de WhatsApp tienen también una carta ficticia de jefatura. Esta carpeta de prueba contiene nombres del correo y no se versiona.
 
-La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, comprueba los tipos esperados por nombre de archivo y muestra qué casos están preparados para cotejo. T y U son estados **simulados**: la extensión todavía no consulta los registros ni adjuntos reales de SIC. «Preparado para cotejo» no significa «listo para cargar».
+La extensión reconoce `COMPLEMENTO` en R, agrupa varios PDF de un alumno, comprueba los tipos esperados por nombre de archivo y muestra qué casos están preparados para cotejo y un siguiente paso distinto según el estado de datos simulado: verificar registro existente, completar campos faltantes o revisar solo respaldo. T y U son estados **simulados**: la extensión todavía no consulta los registros ni adjuntos reales de SIC. «Preparado para cotejo» no significa «listo para cargar».
 
 ## 6. Estado de validación
 
