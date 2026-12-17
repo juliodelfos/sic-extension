@@ -18,14 +18,23 @@
 - Exportar un reporte local solo si se acuerda el esquema y el manejo de datos personales.
 - Mantener esta etapa sin llamadas que escriban en SIC hasta validar la experiencia de revisión.
 
-## Etapa 3 — Llenado asistido de prácticas
+## Etapa 3 — Reconciliación de actualizaciones parciales
+
+- Documentar y probar el escenario de cursos con datos y adjuntos ya cargados. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
+- Obtener una lista de casos complementarios sin publicar datos personales en el repo.
+- Resolver la identidad por curso y RUT/clave de nómina; el correo contiene nombres, no RUT.
+- Leer el registro y el listado de adjuntos actuales de SIC antes de proponer cambios.
+- Separar «faltan datos», «falta archivo», «faltan ambos», «ya existe» y «requiere revisión».
+- No reintentar una carga con resultado incierto hasta releer SIC.
+
+## Etapa 4 — Llenado asistido de prácticas
 
 - Comparar las dos matrices utilizadas por los scripts anteriores.
 - Definir el formato canónico y validaciones de RUT, empresa, dirección, comuna, teléfono, tamaño, jornada, fechas y actividad económica.
 - Tomar opciones de formularios desde SIC en tiempo de uso; no depender de snapshots guardados como fuente vigente.
 - Completar formulario y dejar el guardado manual hasta validar precisión y recuperación de errores.
 
-## Etapa 4 — Carga/guardado integrado (decisión posterior)
+## Etapa 5 — Carga/guardado integrado (decisión posterior)
 
 - Especificar confirmaciones por curso, etapa, cantidad y registros.
 - Manejar CSRF/sesión y respuestas inciertas según el comportamiento vigente de SIC.

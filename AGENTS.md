@@ -1,6 +1,6 @@
 # Instrucciones para agentes de IA
 
-Antes de cambiar el comportamiento, lee `README.md`, `docs/CONTEXTO.md`, `docs/FLUJOS.md`, `docs/ESTRUCTURA_HTML.md` y el documento específico de datos o scripts relacionado con la tarea.
+Antes de cambiar el comportamiento, lee `README.md`, `docs/CONTEXTO.md`, `docs/FLUJOS.md`, `docs/ESTRUCTURA_HTML.md`, `docs/ACTUALIZACIONES_PARCIALES.md` y el documento específico de datos o scripts relacionado con la tarea.
 
 ## Reglas de trabajo
 

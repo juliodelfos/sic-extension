@@ -13,6 +13,10 @@ La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas 
 
 Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. La revisión actual no los usa; D no es requisito para este flujo. Las columnas adicionales se ignoran. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
 
+## Alcance de la matriz
+
+La matriz de prácticas utilizada por los scripts anteriores no incluye todos los casos de respaldos complementarios descritos en el correo del 17 de diciembre. Por ello, una actualización parcial necesita una lista de casos separada o una selección explícita desde la nómina de SIC; nunca debe inferir que una persona fuera de esta matriz no pertenece al curso. Ver [ACTUALIZACIONES_PARCIALES.md](ACTUALIZACIONES_PARCIALES.md).
+
 ## Datos usados por scripts anteriores de prácticas
 
 Los scripts Python consultados leen datos por posición de columna. La tabla combina los encabezados observados en ambas matrices con el uso que hacen esos scripts:
