@@ -41,13 +41,15 @@
 - Tomar opciones de formularios desde SIC en tiempo de uso; no depender de snapshots guardados como fuente vigente.
 - Completar formulario y dejar el guardado manual hasta validar precisión y recuperación de errores.
 
-## Etapa 5 — Carga/guardado integrado (decisión posterior)
+## Etapa 5 — Actualización bancaria y guardado integrado
 
-- Especificar confirmaciones por curso, etapa, cantidad y registros.
-- Manejar CSRF/sesión y respuestas inciertas según el comportamiento vigente de SIC.
-- Verificar después cada operación y evitar duplicados al reintentar.
-- Mantener una bitácora local mínima y redactada.
-- No automatizar clics/POST de escritura hasta que este diseño esté documentado y aprobado.
+- [x] Leer la hoja con «Subsidios» por encabezado y preparar la vista previa por curso.
+- [x] Buscar cada alumno por RUT, comprobar la identidad de la ficha y usar los selectores dependientes de SIC para banco y tipo de cuenta.
+- [x] Mostrar una confirmación antes de iniciar la secuencia; procesar de a un alumno y detener ante respuesta incierta.
+- [x] Comprobar que SIC mantiene el número de cuenta después de cargar el tipo de cuenta.
+- [ ] Validar en una sesión SIC los tipos de cuenta de todos los bancos admitidos y confirmar la persistencia de cada actualización.
+- [ ] Añadir llenado asistido de datos de práctica solo después de acordar validaciones y una confirmación por registro.
+- [ ] Mantener la revisión/carga de adjuntos como flujo separado, con verificación de duplicados y respuesta incierta.
 
 ## Criterio de avance
 

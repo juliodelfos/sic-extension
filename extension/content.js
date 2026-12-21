@@ -193,6 +193,87 @@
     });
   }
 
+  async function readNamedSheet(file, wantedName, required = true) {
+    const entries = zipEntries(await file.arrayBuffer());
+    const wb = xml(await unzipText(entries, 'xl/workbook.xml'));
+    const sheets = Array.from(wb.getElementsByTagNameNS('*', 'sheet'));
+    const wanted = sheets.find(node => normalize(node.getAttribute('name')).trim() === normalize(wantedName).trim()) ||
+      sheets.find(node => normalize(node.getAttribute('name')).includes(normalize(wantedName).trim()));
+    if (!wanted) {
+      if (!required) return null;
+      throw new Error(`No se encontró la hoja «${wantedName}».`);
+    }
+    const relId = wanted.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rels = xml(await unzipText(entries, 'xl/_rels/workbook.xml.rels'));
+    const relation = Array.from(rels.getElementsByTagNameNS('*', 'Relationship')).find(node => node.getAttribute('Id') === relId);
+    if (!relation) throw new Error(`No se pudo abrir la hoja «${wantedName}».`);
+    let path = relation.getAttribute('Target');
+    if (path.startsWith('/')) path = path.slice(1);
+    else if (!path.startsWith('xl/')) path = `xl/${path}`;
+    const parts = [];
+    for (const part of path.split('/')) { if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part); }
+    const sheet = xml(await unzipText(entries, parts.join('/')));
+    let shared = [];
+    if (entries.has('xl/sharedStrings.xml')) {
+      const strings = xml(await unzipText(entries, 'xl/sharedStrings.xml'));
+      shared = Array.from(strings.getElementsByTagNameNS('*', 'si'), item => Array.from(item.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join(''));
+    }
+    return Array.from(sheet.getElementsByTagNameNS('*', 'row')).map(row => {
+      const cells = {};
+      for (const cell of Array.from(row.getElementsByTagNameNS('*', 'c'))) {
+        const col = cell.getAttribute('r').replace(/[0-9]/g, '');
+        const value = cell.getElementsByTagNameNS('*', 'v')[0]?.textContent || '';
+        const type = cell.getAttribute('t');
+        if (type === 's') cells[col] = shared[Number(value)] ?? '';
+        else if (type === 'inlineStr') cells[col] = Array.from(cell.getElementsByTagNameNS('*', 't')).map(t => t.textContent).join('');
+        else cells[col] = value;
+      }
+      return cells;
+    });
+  }
+
+  async function readPracticeMatrix(file) {
+    const crossRows = await readNamedSheet(file, 'Cruce estudiante-empresa', false);
+    if (!crossRows) return readMatrix(file);
+    const compact = value => normalize(value).replace(/[^a-z0-9]/g, '');
+    const headerIndex = crossRows.findIndex(row => {
+      const values = Object.values(row).map(compact);
+      return values.some(value => value.includes('codigo') && value.includes('curso')) &&
+        values.some(value => value.includes('nombre') && value.includes('estudiante')) &&
+        values.some(value => value.includes('rut') && value.includes('estudiante')) &&
+        values.some(value => value.includes('rut') && value.includes('empresa')) &&
+        values.some(value => value.includes('razon') && value.includes('social')) &&
+        values.some(value => value.includes('comuna') && value.includes('empresa')) &&
+        values.some(value => value.includes('fecha') && value.includes('inicio') && value.includes('practica')) &&
+        values.some(value => value.includes('fecha') && value.includes('termino') && value.includes('practica'));
+    });
+    if (headerIndex < 0) throw new Error('Encontré “Cruce estudiante-empresa”, pero no reconocí sus encabezados de estudiante y práctica.');
+    const header = crossRows[headerIndex];
+    const column = predicate => Object.entries(header).find(([, value]) => predicate(compact(value)))?.[0];
+    const columns = {
+      course:column(value => value.includes('codigo') && value.includes('curso')),
+      name:column(value => value.includes('nombre') && value.includes('estudiante')),
+      rut:column(value => value.includes('rut') && value.includes('estudiante')),
+      companyRut:column(value => value.includes('rut') && value.includes('empresa')),
+      companyName:column(value => value.includes('razon') && value.includes('social')),
+      commune:column(value => value.includes('comuna') && value.includes('empresa')),
+      start:column(value => value.includes('fecha') && value.includes('inicio') && value.includes('practica')),
+      end:column(value => value.includes('fecha') && value.includes('termino') && value.includes('practica'))
+    };
+    const canonical = [{B:'Código curso', C:'Nombre alumno', D:'RUT alumno', E:'RUT empresa', F:'Nombre empresa', J:'Comuna', O:'Fecha inicio', P:'Fecha término'}];
+    for (const row of crossRows.slice(headerIndex + 1)) {
+      const code = String(row[columns.course] || '').trim();
+      const name = String(row[columns.name] || '').trim();
+      if (!code && !name) continue;
+      canonical.push({
+        B:code, C:name, D:String(row[columns.rut] || '').trim(), E:String(row[columns.companyRut] || '').trim(),
+        F:String(row[columns.companyName] || '').trim(), J:String(row[columns.commune] || '').trim(),
+        O:String(row[columns.start] || '').trim(), P:String(row[columns.end] || '').trim()
+      });
+    }
+    return canonical;
+  }
+
   function makePanel() {
     if (document.querySelector('#sic-asistente-host')) return;
     const host = document.createElement('div');
@@ -210,7 +291,7 @@
         <header><h2>SIC Asistente</h2><button id="close" class="secondary" title="Cerrar">Cerrar</button></header>
         <p id="course"></p>
         <label for="matrix">Matriz de prácticas (.xlsx)</label><input id="matrix" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <p class="muted">Primera hoja: fila 1 con «Código curso» en B y «Nombre alumno» en C. La extensión valida estos encabezados.</p>
+        <p class="muted">Se lee «Cruce estudiante-empresa» cuando está disponible; también admite matrices antiguas con encabezados en B y C de la primera hoja.</p>
         <label for="pdfFiles">Archivos PDF (puedes elegir varios)</label><input id="pdfFiles" type="file" accept=".pdf,application/pdf" multiple>
         <label for="pdfFolder">Carpeta completa (elige una carpeta)</label><input id="pdfFolder" type="file" webkitdirectory>
         <p id="selectedCount" class="muted">Ningún PDF seleccionado.</p>
@@ -254,9 +335,9 @@
       button.disabled = true;
       try {
         status.textContent = 'Leyendo la matriz y comparando nombres…';
-        const rows = await readMatrix(matrix);
+        const rows = await readPracticeMatrix(matrix);
         if (normalize(rows[0]?.B) !== 'codigo curso' || normalize(rows[0]?.C) !== 'nombre alumno') {
-          throw new Error('Formato de Excel no reconocido. En la primera hoja, la fila 1 debe tener «Código curso» en B y «Nombre alumno» en C.');
+          throw new Error('Formato de Excel no reconocido. Se requiere “Cruce estudiante-empresa” con sus encabezados, o una matriz antigua con “Código curso” en B y “Nombre alumno” en C.');
         }
         const students = rows.slice(1).flatMap((row, index) => row.B === course ? [{row:index + 2, name:(row.C || '').trim(), rut:row.D || '', matrixRow:row, scenario:row.R || '', expected:row.S || '', dataState:row.T || '', attachmentState:row.U || ''}] : []);
         if (!students.length) throw new Error(`No hay alumnos en la primera hoja de la matriz para ${course}.`);
@@ -329,11 +410,257 @@
     };
   }
 
+  const bankIdFor = value => {
+    const bank = normalize(value).replace(/[^a-z0-9]+/g, ' ').trim();
+    if (/banco del estado|banco estado|bancoestado/.test(bank)) return '9';
+    if (/banco de credito e inversiones|\bbci\b|tbanc/.test(bank)) return '4';
+    if (/coopeuch/.test(bank)) return '31';
+    if (/banco de chile|banco edwards|credichile|citybank/.test(bank)) return '28';
+    if (/santander|banefe/.test(bank)) return '7';
+    if (/scotiabank|sud americano/.test(bank)) return '12';
+    if (/banco falabella/.test(bank)) return '5';
+    if (/banco ripley/.test(bank)) return '22';
+    if (/banco bice/.test(bank)) return '2';
+    if (/banco security/.test(bank)) return '8';
+    if (/banco internacional/.test(bank)) return '6';
+    if (/banco consorcio/.test(bank)) return '24';
+    if (/itau|bank boston/.test(bank)) return '20';
+    if (/bbva|bhif/.test(bank)) return '29';
+    if (/corpbanca/.test(bank)) return '11';
+    if (/hsbc/.test(bank)) return '18';
+    return null;
+  };
+  const cleanRut = value => normalize(value).replace(/[^0-9k]/g, '').toUpperCase();
+  const setNativeValue = (element, value) => {
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value')?.set;
+    if (setter) setter.call(element, value); else element.value = value;
+    element.dispatchEvent(new Event('input', {bubbles:true}));
+    element.dispatchEvent(new Event('change', {bubbles:true}));
+  };
+  const clickWithoutNavigation = element => {
+    const preventLinkNavigation = event => event.preventDefault();
+    element.addEventListener('click', preventLinkNavigation, {capture:true, once:true});
+    element.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true, view:window}));
+  };
+  const waitFor = async (predicate, message, timeout = 15000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      const result = predicate();
+      if (result) return result;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+    throw new Error(message);
+  };
+  const visible = element => !!element && getComputedStyle(element).display !== 'none' && getComputedStyle(element).visibility !== 'hidden';
+
+  async function parsePayments(file) {
+    const rows = await readNamedSheet(file, 'subsidios');
+    const compact = value => normalize(value).replace(/[^a-z0-9]/g, '');
+    const headerAt = rows.findIndex(row => {
+      const headers = Object.values(row).map(compact);
+      return headers.includes('rut') && headers.some(value => value.includes('banco')) &&
+        headers.some(value => value.includes('tipo') && value.includes('cuenta')) &&
+        headers.some(value => value.includes('cuenta') && !value.includes('tipo') && !value.includes('banco')) &&
+        headers.some(value => value.includes('nombre') && (value.includes('estudiante') || value.includes('alumno')));
+    });
+    if (headerAt < 0) throw new Error('No encontré en una hoja “Subsidios” encabezados de RUT, estudiante, banco, tipo y número de cuenta.');
+    const header = rows[headerAt];
+    const findColumn = predicate => Object.entries(header).find(([, value]) => predicate(compact(value)))?.[0];
+    const rutCol = findColumn(value => value === 'rut');
+    const nameCol = findColumn(value => value.includes('nombre') && (value.includes('estudiante') || value.includes('alumno')));
+    const bankCol = findColumn(value => value.includes('banco'));
+    const typeCol = findColumn(value => value.includes('tipo') && value.includes('cuenta'));
+    const accountCol = findColumn(value => value.includes('cuenta') && !value.includes('tipo') && !value.includes('banco'));
+    const courseCol = findColumn(value => value.includes('codigo') && value.includes('curso'));
+    const courseCode = rows.slice(0, headerAt).flatMap(row => Object.values(row).map(value => String(value || '')))
+      .map(value => value.match(/\bCAP-\d{2}-\d{2}-\d{2}-\d{4}-\d+\b/i)?.[0]).find(Boolean) || '';
+    const data = rows.slice(headerAt + 1).map((row, index) => ({
+      excelRow:headerAt + index + 2, course:String((courseCol && row[courseCol]) || courseCode || '').trim(),
+      name:String(row[nameCol] || '').trim(), rut:String(row[rutCol] || '').trim(), bank:String(row[bankCol] || '').trim(),
+      type:String(row[typeCol] || '').trim(), account:String(row[accountCol] || '').trim()
+    })).filter(row => row.rut || row.name || row.bank || row.type || row.account);
+    if (!data.length) throw new Error('La hoja “Pagos subsidios” no contiene participantes.');
+    return data;
+  }
+
+  function makeBankPanel() {
+    if (document.querySelector('#sic-asistente-host')) return;
+    const host = document.createElement('div');
+    host.id = 'sic-asistente-host';
+    Object.assign(host.style, {position:'fixed', zIndex:'2147483647', right:'18px', bottom:'18px'});
+    document.documentElement.append(host);
+    const root = host.attachShadow({mode:'open'});
+    root.innerHTML = `
+      <style>
+        * { box-sizing:border-box } .panel { width:min(760px, calc(100vw - 36px)); max-height:86vh; overflow:auto; padding:16px; border:1px solid #c8d2dc; border-radius:10px; background:#fff; color:#172635; box-shadow:0 8px 32px #14202b40; font:14px/1.45 system-ui,sans-serif }
+        header { display:flex; align-items:center; justify-content:space-between } h2 { margin:0; font-size:18px } button,select,input { font:inherit } button { border:0; border-radius:5px; padding:8px 11px; color:#fff; background:#075b9a; cursor:pointer } button.secondary { background:#526574 } button:disabled { opacity:.55; cursor:wait }
+        label { display:block; margin-top:12px; font-weight:650 } input,select { display:block; width:100%; margin-top:5px; padding:7px; border:1px solid #bdc8d0; border-radius:4px; background:#fff; color:#172635 } .muted { color:#5b6975; font-size:12px } #status { margin-top:12px; white-space:pre-wrap } #results { margin-top:12px; max-height:42vh; overflow:auto } table { width:100%; border-collapse:collapse; font-size:12px } th,td { padding:5px 6px; border-bottom:1px solid #e4e9ed; text-align:left; vertical-align:top } th { position:sticky; top:0; background:#f4f7f9 } .error { color:#8a2630 } .ok { color:#137333 }
+        .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
+      </style>
+      <section class="panel" aria-label="Carga bancaria SIC">
+        <header><h2>Carga de datos bancarios</h2><button id="close" class="secondary" type="button">Cerrar</button></header>
+        <p>Selecciona el libro del curso. La extensión leerá la hoja “Pagos subsidios” y buscará cada participante por RUT.</p>
+        <label for="payments">Libro Excel (.xlsx)</label><input id="payments" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <label for="course">Curso</label><select id="course" disabled><option value="">Selecciona primero el libro</option></select>
+        <p class="muted">Los datos se procesan localmente. Antes de guardar, revisa la vista previa. Las filas sin banco o tipo de cuenta asociado quedan excluidas.</p>
+        <div class="actions"><button id="prepare" type="button">Leer libro</button><button id="run" type="button" disabled>Iniciar carga secuencial</button><button id="stop" class="secondary" type="button" disabled>Detener después de la fila actual</button></div>
+        <div id="status" role="status">La carga usa la pantalla y los controles de SIC, una persona a la vez.</div><div id="results"></div>
+      </section>`;
+    let data = [];
+    let selected = [];
+    let stopRequested = false;
+    let isRunning = false;
+    const status = root.querySelector('#status');
+    const table = root.querySelector('#results');
+    const renderRows = (items, includeAccount = true) => {
+      const headings = ['Fila','RUT','Participante','Curso','Banco','Tipo','Estado'];
+      const body = items.map(item => `<tr><td>${item.excelRow}</td><td>${escapeHtml(item.rut || '—')}</td><td>${escapeHtml(item.name || '—')}</td><td>${escapeHtml(item.course || '—')}</td><td>${escapeHtml(item.bank || '—')}</td><td>${escapeHtml(item.type || '—')}${includeAccount ? `<br><span class="muted">N° ${escapeHtml(item.account || '—')}</span>` : ''}</td><td class="${item.problem ? 'error' : 'ok'}">${escapeHtml(item.problem || item.result || 'lista')}</td></tr>`).join('');
+      table.innerHTML = `<table><thead><tr>${headings.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+    };
+    root.querySelector('#close').onclick = () => {
+      if (isRunning) { stopRequested = true; status.textContent = 'Se detendrá al terminar la fila actual; después podrás cerrar el asistente.'; return; }
+      host.remove();
+    };
+    root.querySelector('#prepare').onclick = async event => {
+      const button = event.currentTarget;
+      const file = root.querySelector('#payments').files[0];
+      if (!file) { status.textContent = 'Selecciona el libro Excel.'; return; }
+      button.disabled = true;
+      try {
+        status.textContent = 'Leyendo la hoja “Pagos subsidios”…';
+        data = await parsePayments(file);
+        const counts = new Map();
+        for (const row of data) if (row.rut) counts.set(cleanRut(row.rut), (counts.get(cleanRut(row.rut)) || 0) + 1);
+        for (const row of data) {
+          if (!row.rut || !/^\d{6,9}-[0-9k]$/i.test(row.rut.replace(/\s/g,''))) row.problem = 'RUT vacío o con formato no reconocido';
+          else if (counts.get(cleanRut(row.rut)) > 1) row.problem = 'RUT repetido en el libro';
+          else if (!row.bank || !row.type || !row.account) row.problem = 'Faltan banco, tipo o número de cuenta';
+          else if (!/^\d{1,17}$/.test(row.account)) row.problem = 'Número de cuenta debe tener entre 1 y 17 dígitos';
+          else if (normalize(row.type).includes('cuenta rut') && !bankIdFor(row.bank)) row.problem = 'Banco incompatible con Cuenta RUT';
+          else if (!normalize(row.type).includes('cuenta rut') && !bankIdFor(row.bank)) row.problem = `Banco sin equivalencia SIC: ${row.bank}`;
+          else if (normalize(row.type).includes('cuenta rut') && !/banco del estado|banco estado/.test(normalize(row.bank))) row.problem = 'Cuenta RUT declarada con un banco distinto de Banco del Estado';
+        }
+        const courseSelect = root.querySelector('#course');
+        const courses = [...new Set(data.map(row => row.course).filter(Boolean))].sort();
+        courseSelect.innerHTML = `<option value="">Elige un curso…</option>${courses.map(course => `<option value="${escapeHtml(course)}">${escapeHtml(course)}</option>`).join('')}`;
+        courseSelect.disabled = !courses.length;
+        root.querySelector('#run').disabled = true;
+        root.querySelector('#course').onchange = () => {
+          selected = data.filter(row => row.course === courseSelect.value);
+          const valid = selected.filter(row => !row.problem && !row.completed);
+          status.textContent = `${selected.length} filas en el curso; ${valid.length} listas y ${selected.length - valid.length} excluidas para revisión.`;
+          renderRows(selected);
+          root.querySelector('#run').disabled = !valid.length;
+        };
+        if (courses.length === 1) { courseSelect.value = courses[0]; courseSelect.dispatchEvent(new Event('change')); }
+        else { status.textContent = `${data.length} filas leídas; elige el curso que quieres procesar.`; renderRows(data); }
+      } catch (error) { status.textContent = `No se pudo leer el libro: ${error.message}`; }
+      finally { button.disabled = false; }
+    };
+    root.querySelector('#run').onclick = async event => {
+      const runButton = event.currentTarget;
+      const stopButton = root.querySelector('#stop');
+      const valid = selected.filter(row => !row.problem && !row.completed);
+      if (!valid.length) { status.textContent = 'No hay filas válidas para este curso.'; return; }
+      if (!confirm(`SIC recibirá cambios para ${valid.length} participantes del curso ${root.querySelector('#course').value}. ¿Iniciar la carga secuencial?`)) return;
+      stopRequested = false;
+      isRunning = true;
+      runButton.disabled = true; stopButton.disabled = false;
+      let completed = 0;
+      try {
+        for (const row of valid) {
+          if (stopRequested) break;
+          status.textContent = `Procesando ${completed + 1} de ${valid.length}: ${row.name} (${row.rut})…`;
+          try {
+            await updateBankRow(row);
+            row.completed = true;
+            completed++;
+          } catch (error) {
+            row.result = `Detenido: ${error.message}`;
+            renderRows(selected);
+            status.textContent = `Carga detenida en ${row.rut}. ${completed} respuestas SIC recibidas; revisa el mensaje antes de reanudar.`;
+            break;
+          }
+          renderRows(selected);
+        }
+        if (stopRequested) status.textContent = `Carga detenida por solicitud. ${completed} respuestas SIC recibidas.`;
+        else if (completed === valid.length) status.textContent = `Proceso terminado: ${completed} respuestas SIC recibidas. Revisa los mensajes y confirma los datos en SIC.`;
+      } finally {
+        isRunning = false;
+        runButton.disabled = !selected.some(row => !row.problem && !row.completed);
+        stopButton.disabled = true;
+      }
+    };
+    root.querySelector('#stop').onclick = () => { stopRequested = true; status.textContent = 'Se detendrá al terminar la fila que está procesando.'; };
+  }
+
+  async function updateBankRow(row) {
+    const search = document.querySelector('#rutValor');
+    const searchButton = document.querySelector('#btnBuscarRut');
+    if (!search || !searchButton) throw new Error('No encuentro el buscador de alumnos.');
+    const existing = Array.from(document.querySelectorAll('.ui-dialog')).find(dialog => visible(dialog) && dialog.querySelector('#id_banco'));
+    if (existing) throw new Error('Ya hay una ficha de alumno abierta. Ciérrala y vuelve a iniciar.');
+    setNativeValue(search, row.rut);
+    searchButton.click();
+    const dialog = await waitFor(() => Array.from(document.querySelectorAll('.ui-dialog')).find(item => visible(item) && item.querySelector('#id_banco, #numeroCuenta')), 'SIC no abrió la ficha del alumno.');
+    const rutField = dialog.querySelector('#rut');
+    if (!rutField || cleanRut(rutField.value) !== cleanRut(row.rut)) {
+      dialog.querySelector('.ui-dialog-titlebar-close')?.click();
+      throw new Error('El RUT de la ficha abierta no coincide; no se guardó.');
+    }
+    const cuentaRut = normalize(row.type).includes('cuenta rut');
+    const rutRadio = dialog.querySelector('#radio21');
+    const otherRadio = dialog.querySelector('#radio22');
+    const bank = dialog.querySelector('#id_banco');
+    const type = dialog.querySelector('#id_tipo_cuenta');
+    const account = dialog.querySelector('#numeroCuenta');
+    const save = dialog.querySelector('#btnGuardarCuentaBancaria');
+    if (!rutRadio || !otherRadio || !bank || !type || !account || !save) throw new Error('La ficha SIC cambió y no reconozco los controles bancarios.');
+    const accountNumber = row.account.replace(/\D/g, '');
+    if (cuentaRut) {
+      rutRadio.click();
+    } else {
+      otherRadio.click();
+      const bankId = bankIdFor(row.bank);
+      const bankOption = Array.from(bank.options).find(option => option.value === bankId);
+      if (!bankOption) throw new Error(`Banco no disponible en SIC: ${row.bank}`);
+      while (type.options.length > 1) type.remove(1);
+      setNativeValue(type, '');
+      setNativeValue(bank, bankId);
+      const wantedType = normalize(row.type);
+      await waitFor(() => Array.from(type.options).some(option => normalize(option.textContent) === wantedType), `SIC no cargó el tipo «${row.type}» para ${row.bank}.`, 10000);
+      const typeOptions = Array.from(type.options).filter(option => normalize(option.textContent) === wantedType);
+      if (typeOptions.length !== 1) throw new Error(`El tipo «${row.type}» no coincide con una única opción de SIC.`);
+      setNativeValue(type, typeOptions[0].value);
+      if (bank.value !== bankId || type.value !== typeOptions[0].value) throw new Error('SIC no mantuvo seleccionado el banco y el tipo de cuenta.');
+    }
+    if (account.readOnly && account.value !== accountNumber) throw new Error(`SIC asignó automáticamente el número ${account.value || 'vacío'}; se requiere revisión manual.`);
+    setNativeValue(account, accountNumber);
+    if (account.value !== accountNumber) throw new Error('SIC no mantuvo el número de cuenta del Excel.');
+    const alertContent = document.querySelector('#ui-id-1');
+    if (alertContent) alertContent.textContent = '';
+    clickWithoutNavigation(save);
+    const responseDialog = await waitFor(() => {
+      const content = document.querySelector('#ui-id-1');
+      return content && visible(content.closest('.ui-dialog')) && content.textContent.trim() ? content.closest('.ui-dialog') : null;
+    }, 'No apareció la respuesta de SIC; se detuvo el proceso para evitar continuar a ciegas.', 20000);
+    const response = responseDialog.querySelector('#ui-id-1')?.textContent.trim() || 'Respuesta recibida';
+    responseDialog.querySelector('.ui-dialog-buttonpane button')?.click();
+    await waitFor(() => !visible(responseDialog), 'No se pudo cerrar el mensaje de SIC.');
+    dialog.querySelector('.ui-dialog-titlebar-close')?.click();
+    await waitFor(() => !visible(dialog), 'No se pudo cerrar la ficha del alumno.');
+    row.result = response;
+    if (/\berror\b|no se pudo|faltan datos|rut no v[aá]lido|no existe/i.test(response)) throw new Error(`SIC informó: ${response}`);
+  }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   }
 
   chrome.runtime.onMessage.addListener(message => {
-    if (message?.type === 'SIC_OPEN_PANEL') makePanel();
+    if (message?.type === 'SIC_OPEN_PANEL') {
+      if (/^\/Alumno(?:\/|$)/.test(location.pathname)) makeBankPanel();
+      else makePanel();
+    }
   });
 })();

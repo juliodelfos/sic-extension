@@ -87,3 +87,18 @@ El content script añade `<div id="sic-asistente-host">` al documento y dentro c
 ## Límites de esta evidencia
 
 Las capturas muestran estados concretos y pueden tener código o DOM obsoleto. No prueban que todos los cursos compartan exactamente las mismas opciones, ni que las respuestas HTTP actuales conserven el mismo esquema. Los identificadores de curso y alumno de las capturas no se incluyen aquí. Antes de escribir sobre SIC, inspeccionar una sesión actual y confirmar transiciones, selectores, respuestas y permisos.
+
+## Mantenedor de alumnos: datos bancarios observados
+
+La captura guardada de /Alumno muestra la búsqueda por #rutValor y el botón #btnBuscarRut. La búsqueda valida el RUT, abre «Configuración de Datos de Alumno» y entrega una ficha con el RUT en #rut. En la sección bancaria se observan:
+
+| Control | Uso observado |
+| --- | --- |
+| #radio21 | Cuenta RUT |
+| #radio22 | Otro Banco |
+| #id_banco | Banco; select con combo de búsqueda |
+| #id_tipo_cuenta | Tipo dependiente del banco |
+| #numeroCuenta | Número de cuenta, hasta 17 dígitos |
+| #btnGuardarCuentaBancaria | Guarda los datos bancarios |
+
+Al cambiar banco, el script de SIC consulta /Alumno/TiposCuentaPorBanco. El botón de cuenta solicita datos actuales en /Alumno/EnviarAlumnoAVista y guarda mediante /Alumno/ActualizarAlumno. La extensión usa esos controles y espera el mensaje de respuesta antes de abrir el siguiente alumno. Esta descripción procede del HTML guardado en referencias-sic; no certifica que el sitio activo conserve los mismos selectores o respuestas.
