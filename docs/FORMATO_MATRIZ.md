@@ -1,17 +1,23 @@
 # Formato de la matriz
 
-## Matriz para revisar convenios en la extensión actual
+## Libro de curso para revisar prácticas
 
-El prototipo espera un archivo XLSX con estos datos en la **primera hoja**:
+El lector prioriza la hoja **Cruce estudiante-empresa** y ubica los campos por sus encabezados, sin depender de la posición física de la hoja ni de letras fijas:
 
-| Columna | Encabezado en fila 1 | Uso |
-| --- | --- | --- |
-| B | `Código curso` | Filtrar filas del curso detectado, por ejemplo `CAP-26-01-13-0054-1` |
-| C | `Nombre alumno` | Comparar palabras del nombre contra el nombre del PDF |
+| Encabezado | Uso |
+| --- | --- |
+| Código del curso | Filtrar contra el curso abierto en SIC |
+| Nombre estudiante | Asociar alumno y PDF |
+| RUT estudiante | Confirmar identidad en el cotejo de complemento |
+| Razón social | Comparar el nombre de empresa |
+| RUT empresa | Comparar el RUT de empresa |
+| Comuna empresa | Comparar comuna |
+| Fecha inicio práctica / Fecha término práctica | Comparar fechas |
 
-La fila 1 se trata como encabezado. El prototipo normaliza tildes y mayúsculas al comprobar los encabezados. El código del curso en las filas debe coincidir exactamente con el código completo que SIC muestra en la página. La detección acepta `CAP-AA-BB-CC-NNNN-N`, por ejemplo `CAP-26-01-13-0055-4`.
+En libros que contienen «Identificación estudiantes» y «Cruce estudiante-empresa», esta última es la fuente del flujo porque lista alumnos con cruce de empresa y fechas de práctica. Si no existe la hoja, se admite el formato antiguo: primera hoja, fila 1, Código curso en B y Nombre alumno en C. El lector normaliza mayúsculas y tildes en encabezados y filtra el código completo de curso que detecta SIC.
 
-Ambas matrices locales inspeccionadas tienen la primera hoja `Matriz Prácticas` y los mismos encabezados en A–Q. También aparecen A = `Curso` y D = `RUT alumno`. En el modo `COMPLEMENTO`, D permite confirmar la identidad frente a la grilla de prácticas cuando contiene un RUT real; si tiene un identificador `DEMO` o está vacía, la asociación queda solo por nombre. D no es requisito para la revisión inicial de PDF. Las columnas adicionales se usan según el escenario, como se detalla abajo. No se debe inferir que son irrelevantes para el futuro flujo de completar prácticas.
+Internamente, los campos del cruce se normalizan al esquema usado por el cotejo de complemento: RUT empresa, razón social, comuna y fechas. Las fechas XLSX numéricas se convierten a dd/mm/aaaa. La revisión normal de PDF usa el curso y el nombre del estudiante; ningún modo completa ni guarda datos de práctica.
+
 
 ## Columnas adicionales del ejemplo de complemento
 
@@ -60,9 +66,14 @@ La columna I contiene Región, aunque los scripts revisados no la leen directame
 
 ## Validaciones requeridas
 
-- Comprobar archivo XLSX válido y primera hoja disponible.
-- Comprobar encabezados antes de procesar filas.
+- Comprobar archivo XLSX válido y las hojas requeridas por el flujo.
+- Comprobar encabezados en la hoja seleccionada antes de procesar filas.
 - Rechazar curso sin alumnos o alumno sin nombre.
 - Mostrar claramente el curso detectado y el número de filas seleccionadas.
 - No aceptar un formato distinto de forma silenciosa.
 - Para el futuro flujo de prácticas, validar también RUT, fechas, campos requeridos, duplicados y equivalencias contra opciones vigentes de SIC.
+## Libro para datos bancarios
+
+El flujo bancario busca una hoja cuyo nombre contenga «Subsidios», por ejemplo «Pagos subsidios» o «Pago Subsidios FL». Los encabezados identifican RUT, nombre del estudiante, banco, tipo de cuenta y número de cuenta. Puede encontrar estos datos en diferentes columnas; en el formato «Pago Subsidios FL» se observan RUT en C, nombre en D, banco en H, tipo en I y número en J. El curso se toma de su columna cuando existe; en caso contrario se detecta el código CAP de la parte superior de la hoja.
+
+El lector no sube el libro. Durante la operación confirmada, la extensión usa el RUT para buscar la ficha y envía los datos bancarios mediante el formulario de SIC. Los bancos que no tienen equivalencia inequívoca, por ejemplo Mercado Pago en la lista observada, quedan para revisión.

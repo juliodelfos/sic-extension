@@ -18,7 +18,7 @@ Los pasos siguientes describen **lo observado en capturas HTML**, **lo implement
 1. El popup comprueba que la pestaña activa está en la ruta de práctica laboral de SIC y envía una orden al content script.
 2. El content script añade un panel con Shadow DOM. Busca un único código completo con formato `CAP-AA-BB-CC-NNNN-N` en el texto de la página. Comprueba si SIC muestra el bloqueo por fase lectiva no visada y si existen los controles de práctica. Si el estado está bloqueado o no se reconoce, explica el motivo y desactiva la selección de archivos.
 3. La persona selecciona la matriz y varios PDF sueltos, una carpeta completa o ambas fuentes. El navegador conserva esos archivos solo durante la sesión de la página; el prototipo no los almacena en la extensión.
-4. El lector XLSX abre la primera hoja y comprueba `Código curso` en B y `Nombre alumno` en C. Filtra las filas cuyo valor B es el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
+4. El lector XLSX prefiere «Cruce estudiante-empresa» y ubica campos por encabezado: código de curso, estudiante, RUT, razón social, RUT de empresa, comuna y fechas. Si esa hoja no existe, conserva el formato antiguo de primera hoja con «Código curso» en B y «Nombre alumno» en C. Filtra por el código completo del curso abierto. Los detalles están en [FORMATO_MATRIZ.md](FORMATO_MATRIZ.md).
 5. El panel considera PDF de la carpeta del curso. Normaliza mayúsculas, tildes y palabras frecuentes del nombre del archivo. Cada PDF debe coincidir de forma única con palabras del nombre de un alumno. Si un PDF es candidato para varios alumnos, todos quedan en `revisar`; si un alumno tiene varios PDF candidatos, también queda en `revisar`.
 6. La tabla resultante distingue `listo` (una relación única), `sin archivo` (sin candidato), `revisar` (varios candidatos o PDF compartido) y `excluido` (PDF sin candidato); muestra totales. Una ambigüedad no se resuelve automáticamente.
 7. La persona revisa la propuesta. Aquí termina el flujo implementado: no hay botón de carga, POST, guardado ni reporte.
@@ -75,3 +75,16 @@ La ausencia solo se afirma si el paginador muestra todos los registros. Si el mo
 | Vista de complemento 0056-2 | Prueba del usuario: cuatro filas y cinco PDF visibles | Asociación de archivos y rama simulada `DATOS_INCOMPLETOS` observadas |
 | Cotejo de datos y adjuntos visibles de SIC | Lectura DOM y reglas probadas con casos sintéticos; selectores comprobados en capturas HTML | Implementado localmente; pendiente de prueba en sesión SIC viva |
 | Guardado de prácticas y carga de adjuntos desde extensión | Código no implementado | Pendiente de diseño y validación |
+
+## 7. Cargar datos bancarios (implementado)
+
+**Entrada:** página **Mantenedores → Alumnos** abierta y un libro XLSX con una hoja cuyo nombre contiene «Subsidios».
+
+1. La persona selecciona el libro, elige el curso de la vista previa y revisa RUT, nombres, banco, tipo y número de cuenta antes de iniciar.
+2. El lector detecta por encabezado las columnas de RUT, estudiante, banco, tipo de cuenta y número. Admite el formato antiguo y hojas como «Pago Subsidios FL», donde banco, tipo y número aparecen en H, I y J. Si el encabezado no incluye una columna de curso, busca el código CAP en la cabecera de la hoja.
+3. Se excluyen del lote RUT con formato incorrecto o duplicados, datos bancarios incompletos y bancos sin equivalencia SIC. La selección de tipo se compara con las opciones cargadas por SIC; si no hay una coincidencia única, la operación se detiene en esa fila. Mercado Pago requiere revisión manual porque no tiene opción equivalente en el formulario observado.
+4. Antes de cada registro se busca al alumno por RUT y se comprueba que la ficha abierta tenga ese mismo RUT. Se elige Cuenta RUT u Otro Banco, se seleccionan banco y tipo desde los controles del sitio y se comprueba que SIC conserve el número de cuenta indicado.
+5. Una confirmación del lote precede los guardados. El proceso atiende un alumno a la vez, espera la respuesta del formulario de SIC y se detiene ante respuesta incierta o error. La persona puede detenerse después de la fila actual y reanudar las pendientes mientras el panel permanezca abierto.
+6. El formulario de SIC sobrescribe los datos bancarios existentes. La revisión y la confirmación son necesarias antes de iniciar. La extensión procesa el XLSX localmente; solo envía a SIC los datos de cada alumno durante los guardados.
+
+**Validación pendiente:** no afirmar cobertura completa de bancos y tipos hasta comprobarlos en una sesión SIC disponible. El usuario informó que el flujo funcionaba; una corrección posterior movió el llenado del número de cuenta después de la carga asíncrona de tipos.

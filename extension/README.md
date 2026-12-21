@@ -1,17 +1,34 @@
-# Prototipo de extensión
+# SIC Asistente
 
-## Instalar localmente
+Extensión Manifest V3 para apoyar dos procesos en SIC administrativo:
+
+- Revisar localmente la correspondencia de PDF de práctica laboral con los alumnos del curso abierto.
+- Cargar datos bancarios desde un libro Excel en **Mantenedores → Alumnos**.
+
+## Instalar o actualizar
 
 1. Abre `chrome://extensions` o `edge://extensions`.
-2. Activa Modo de desarrollador.
-3. Pulsa Cargar descomprimida y selecciona la carpeta `extension/`.
-4. Abre o recarga en SIC Inicio de Práctica Laboral.
-5. Pulsa el icono de la extensión y luego **Abrir asistente en SIC**.
+2. Activa **Modo de desarrollador**.
+3. Selecciona **Cargar descomprimida** y elige esta carpeta `extension-sic`. Si ya está instalada, pulsa **Recargar**.
+4. Abre o recarga la página de SIC donde trabajarás.
+5. Abre la extensión y pulsa **Abrir asistente en SIC**.
 
-## Alcance actual
+## Revisión de respaldos de práctica
 
-Detecta un código único de curso en el texto de la página. Si SIC indica que la fase lectiva no está visada, muestra el bloqueo y desactiva la revisión. Cuando están presentes los controles de práctica, permite seleccionar la matriz XLSX y varios PDF sueltos o una carpeta completa, y muestra propuestas de matching. El panel indica cuántos PDF quedaron seleccionados. Si la matriz incluye las columnas R–U de [FORMATO_MATRIZ.md](../docs/FORMATO_MATRIZ.md) con `COMPLEMENTO`, agrupa varios PDF por alumno y coteja las filas visibles de la grilla de prácticas. Si la persona abre el modal «Adjuntar Archivo», espera su carga y pulsa otra vez «Preparar revisión», coteja los nombres de la lista de adjuntos. Distingue datos existentes, incompletos, distintos, ausentes y no verificables. Ignora los estados simulados T/U para clasificar SIC; con RUT `DEMO` solo asocia por nombre y no compara valores ficticios. La asociación de adjuntos por nombre no verifica el contenido del PDF ni su vínculo individual en SIC. Procesa archivos localmente. No completa formularios, no carga PDFs, no realiza solicitudes de escritura a SIC ni guarda un reporte.
+En **Inicio de Práctica Laboral**, selecciona la matriz `.xlsx` y los PDF sueltos o la carpeta del curso. Pulsa **Preparar revisión**. El asistente muestra coincidencias y casos que requieren revisión manual; esta función no carga PDF ni actualiza esos datos en SIC.
 
-Para probar el ejemplo local, abre 0056-1 o 0056-2, selecciona `Matriz_Practicas_Laborales_DEMO_complementos.xlsx` y la carpeta `datos_prueba_complemento` o la subcarpeta del curso. Esos archivos de prueba no están en GitHub porque contienen nombres de personas.
+Cuando el libro incluye **“Cruce estudiante-empresa”**, el asistente usa esa hoja para el listado de estudiantes con práctica asignada. La revisión normal usa código del curso y nombre para cotejar los PDF; en el modo de complemento también se comparan RUT y datos de empresa, comuna y fechas de práctica. Conserva compatibilidad con matrices antiguas con `Código curso` en B y `Nombre alumno` en C de la primera hoja. Para la revisión de adjuntos simulada, consulta `../pruebas/datos_prueba_complemento/LEEME.txt`.
 
-La matriz debe cumplir [el formato documentado](../docs/FORMATO_MATRIZ.md). Los casos que requieren una regla especial se muestran para revisión manual. También se marcan `revisar` todos los alumnos implicados si un PDF coincide con más de uno.
+## Carga de datos bancarios
+
+En **Mantenedores → Alumnos**, selecciona el libro `.xlsx` y pulsa **Leer libro**. Se busca una hoja cuyo nombre contenga `Subsidios`. El asistente ubica por encabezado las columnas de RUT, nombre, banco, tipo de cuenta y número de cuenta; admite el formato antiguo y el formato con banco/tipo/número en H, I y J. Si la hoja no tiene una columna de curso, usa el código `CAP-…` que aparece en la parte superior del libro.
+
+Selecciona el curso y revisa la vista previa. Las filas con RUT inválido o repetido, datos incompletos o banco sin equivalencia se excluyen. **Mercado Pago** requiere revisión manual porque no aparece en las opciones del formulario. Los bancos y tipos se eligen en las listas de SIC; si SIC no ofrece el tipo indicado, la carga se detiene en esa fila. El número de cuenta se comprueba antes de guardar.
+
+Al pulsar **Iniciar carga secuencial**, la extensión busca a cada persona por RUT, verifica la identidad de la ficha y guarda los datos bancarios del Excel, sobrescribiendo los que ya tenga SIC. Espera una respuesta de SIC antes de continuar. **Detener después de la fila actual** termina la operación en curso y deja las filas pendientes disponibles para reanudar mientras el panel permanezca abierto. Revisa el estado final y confirma en SIC los casos que indiquen error o revisión.
+
+## Privacidad y alcance
+
+Los archivos seleccionados se leen localmente en el navegador y no se suben a un servicio de la extensión. Durante la carga bancaria, SIC recibe los cambios de cada participante mediante el formulario del sitio. La extensión no incluye servidor, telemetría ni dependencias remotas.
+
+El lector `.xlsx` usa API del navegador y admite compresión ZIP Store/Deflate. La extensión solo se inyecta en `sicadministrativo.sence.cl`, en las pantallas de Inicio de Práctica Laboral y Alumnos.

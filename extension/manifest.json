@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SIC Asistente",
-  "version": "0.1.0",
-  "description": "Revisión local de convenios para cursos SIC.",
+  "version": "1.1.0",
+  "description": "Asistencia local para revisar prácticas y cargar datos bancarios en SIC.",
   "permissions": ["activeTab"],
   "host_permissions": ["https://sicadministrativo.sence.cl/*"],
   "action": {
@@ -11,7 +11,10 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://sicadministrativo.sence.cl/EjecucionControl/InicioPracticaLaboral*"],
+      "matches": [
+        "https://sicadministrativo.sence.cl/EjecucionControl/InicioPracticaLaboral*",
+        "https://sicadministrativo.sence.cl/Alumno*"
+      ],
       "js": ["content.js"],
       "run_at": "document_idle"
     }

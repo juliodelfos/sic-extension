@@ -2,8 +2,8 @@ const status = document.querySelector('#status');
 document.querySelector('#open').addEventListener('click', async () => {
   try {
     const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
-    if (!tab?.id || !tab.url?.startsWith('https://sicadministrativo.sence.cl/EjecucionControl/InicioPracticaLaboral')) {
-      status.textContent = 'Abre primero Inicio de Práctica Laboral en SIC.';
+    if (!tab?.id || !/^https:\/\/sicadministrativo\.sence\.cl\/(EjecucionControl\/InicioPracticaLaboral|Alumno)(?:[/?#]|$)/.test(tab.url || '')) {
+      status.textContent = 'Abre Inicio de Práctica Laboral o Mantenedores → Alumnos en SIC.';
       return;
     }
     await chrome.tabs.sendMessage(tab.id, {type: 'SIC_OPEN_PANEL'});
