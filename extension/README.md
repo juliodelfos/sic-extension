@@ -19,9 +19,21 @@ En **Inicio de Práctica Laboral**, selecciona la matriz `.xlsx` y los PDF suelt
 
 Cuando el libro incluye **“Cruce estudiante-empresa”**, el asistente usa esa hoja para el listado de estudiantes con práctica asignada. La revisión normal usa código del curso y nombre para cotejar los PDF; en el modo de complemento también se comparan RUT y datos de empresa, comuna y fechas de práctica. Conserva compatibilidad con matrices antiguas con `Código curso` en B y `Nombre alumno` en C de la primera hoja. Para la revisión de adjuntos simulada, consulta `../pruebas/datos_prueba_complemento/LEEME.txt`.
 
-## Carga de datos bancarios
+## Carga de datos bancarios desde el Libro de Clases
 
-En **Mantenedores → Alumnos**, selecciona el libro `.xlsx` y pulsa **Leer libro**. Se busca una hoja cuyo nombre contenga `Subsidios`. El asistente ubica por encabezado las columnas de RUT, nombre, banco, tipo de cuenta y número de cuenta; admite el formato antiguo y el formato con banco/tipo/número en H, I y J. Si la hoja no tiene una columna de curso, usa el código `CAP-…` que aparece en la parte superior del libro.
+El archivo de referencia es un **Libro de Clases**: un libro de seguimiento del curso que reúne distintas pestañas con información académica, asistencia, subsidios, contactos y otros registros. Para cargar cuentas bancarias desde **Mantenedores → Alumnos**, se selecciona el libro completo `.xlsx` y se pulsa **Leer libro**. La extensión busca la pestaña cuyo nombre contenga `Subsidios`; en el ejemplo se llama **Pago Subsidios FL**. Las otras pestañas del Libro de Clases no se usan para esta carga.
+
+![Estructura de la hoja Pago Subsidios FL del Libro de Clases](../docs/images/libro-clases-pago-subsidios.png)
+
+*La captura muestra la disposición general de la hoja. Los datos identificatorios de los participantes están difuminados.*
+
+### Cómo está organizada la hoja
+
+En el ejemplo, la parte superior de **Pago Subsidios FL** identifica el curso: el nombre aparece en la fila 1 y el código `CAP-…` en la fila 2 (celda D2). La fila 3 contiene los encabezados de la tabla de participantes en las columnas A–J. Desde K en adelante aparecen las semanas, fechas y cálculos de subsidios; la fila 4 contiene los subencabezados de esos bloques. Los registros de participantes comienzan en la fila 5.
+
+Para la carga bancaria, la extensión usa estos cinco campos de la tabla: **RUT** (columna C), **Nombre del Estudiante** (D), **Banco** (H), **Tipo Cuenta** (I) y **N° Cuenta** (J). Las demás columnas del libro —por ejemplo estado académico, correo, beneficio de cuidados, observaciones, asistencia y montos— no se envían como datos bancarios.
+
+La lectura localiza la fila de encabezados por sus nombres y las columnas por el texto de cada encabezado, por lo que no depende de una fila fija ni de que las columnas estén exactamente en C, D, H, I y J. Esa ubicación corresponde al libro mostrado. Se aceptan encabezados equivalentes de RUT, nombre de estudiante o alumno, banco, tipo de cuenta y número de cuenta. Si no hay una columna de curso en la tabla, la extensión toma el código `CAP-…` de la parte superior del libro.
 
 Selecciona el curso y revisa la vista previa. Las filas con RUT inválido o repetido, datos incompletos o banco sin equivalencia se excluyen. **Mercado Pago** requiere revisión manual porque no aparece en las opciones del formulario. Los bancos y tipos se eligen en las listas de SIC; si SIC no ofrece el tipo indicado, la carga se detiene en esa fila. El número de cuenta se comprueba antes de guardar.
 
